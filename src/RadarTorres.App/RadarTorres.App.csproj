@@ -35,6 +35,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="LiveChartsCore.SkiaSharpView.WPF" Version="2.2.0" />
     <PackageReference Include="PDFsharp" Version="6.2.4" />
     <PackageReference Include="SharpNeat" Version="4.1.0" />
     <PackageReference Include="System.IO.Ports" Version="9.0.0" />
@@ -70,6 +71,7 @@
          builtin, sem modelo/arquivo extra). -->
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.20.1" />
     <PackageReference Include="System.Speech" Version="9.0.0" />
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -115,9 +117,7 @@
          roda com a heurística pura, que é o comportamento de fábrica correto. Não existe mais
          uma "rede zerada" commitada: no formato .net do SharpNEAT uma rede é uma lista de
          conexões, e uma lista vazia não é uma rede válida para embutir. -->
-    <EmbeddedResource Include="Resources\ControladorTreinado\rede-controlador.net"
-                      LogicalName="RadarTorres.App.Resources.ControladorTreinado.rede-controlador.net"
-                      Condition="Exists('$(MSBuildProjectDirectory)\Resources\ControladorTreinado\rede-controlador.net')" />
+    <EmbeddedResource Include="Resources\ControladorTreinado\rede-controlador.net" LogicalName="RadarTorres.App.Resources.ControladorTreinado.rede-controlador.net" Condition="Exists('$(MSBuildProjectDirectory)\Resources\ControladorTreinado\rede-controlador.net')" />
   </ItemGroup>
 
   <!-- Antes de cada build, procura a rede mais recentemente exportada da tela "Treinamento do

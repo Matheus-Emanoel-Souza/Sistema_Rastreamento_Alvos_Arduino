@@ -5,42 +5,42 @@
         Tema claro. Mesmas chaves de recurso do tema escuro (Themes/Dark.xaml) — nenhuma
         tela precisa saber qual tema está ativo, todas já usam DynamicResource.
     -->
-    <SolidColorBrush x:Key="Bg.Window" Color="#F1F7F5"/>
-    <SolidColorBrush x:Key="Bg.Sidebar" Color="#E4F0EC"/>
+    <SolidColorBrush x:Key="Bg.Window" Color="#F1F5F9"/>
+    <SolidColorBrush x:Key="Bg.Sidebar" Color="#E2E8F0"/>
     <SolidColorBrush x:Key="Bg.Card" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="Border.Card" Color="#D3E5DE"/>
-    <SolidColorBrush x:Key="Border.Divider" Color="#CFE3DC"/>
-    <SolidColorBrush x:Key="Border.Control" Color="#A9CBC2"/>
-    <SolidColorBrush x:Key="Selection.Subtle" Color="#3312A87B"/>
-    <SolidColorBrush x:Key="Selection.Solid" Color="#BFE9DB"/>
-    <SolidColorBrush x:Key="Text.Primary" Color="#0F2A2E"/>
-    <SolidColorBrush x:Key="Text.Secondary" Color="#35524D"/>
-    <SolidColorBrush x:Key="Text.Muted" Color="#4F716A"/>
-    <SolidColorBrush x:Key="Text.Neutral" Color="#5E827A"/>
-    <SolidColorBrush x:Key="Accent.Fill" Color="#12A87B"/>
-    <SolidColorBrush x:Key="Accent.Text" Color="#0B7A5A"/>
-    <SolidColorBrush x:Key="OnAccent" Color="#0B1B1E"/>
+    <SolidColorBrush x:Key="Border.Card" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="Border.Divider" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="Border.Control" Color="#CBD5E1"/>
+    <SolidColorBrush x:Key="Selection.Subtle" Color="#3338BDF8"/>
+    <SolidColorBrush x:Key="Selection.Solid" Color="#BAE6FD"/>
+    <SolidColorBrush x:Key="Text.Primary" Color="#0F172A"/>
+    <SolidColorBrush x:Key="Text.Secondary" Color="#334155"/>
+    <SolidColorBrush x:Key="Text.Muted" Color="#475569"/>
+    <SolidColorBrush x:Key="Text.Neutral" Color="#64748B"/>
+    <SolidColorBrush x:Key="Accent.Fill" Color="#0EA5E9"/>
+    <SolidColorBrush x:Key="Accent.Text" Color="#0369A1"/>
+    <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="Target.Fill" Color="#FFAE1F"/>
-    <SolidColorBrush x:Key="Warning.Text" Color="#9A5A00"/>
-    <SolidColorBrush x:Key="Danger.Fill" Color="#D93B2F"/>
-    <SolidColorBrush x:Key="Danger.Text" Color="#B3261E"/>
+    <SolidColorBrush x:Key="Warning.Text" Color="#92400E"/>
+    <SolidColorBrush x:Key="Danger.Fill" Color="#DC2626"/>
+    <SolidColorBrush x:Key="Danger.Text" Color="#B91C1C"/>
 
     <!-- Quadrantes do radar (Q1/Q3 sombreados, ver RadarControl.xaml.cs). -->
-    <SolidColorBrush x:Key="Radar.Quadrant1Fill" Color="#4712A87B"/>
-    <SolidColorBrush x:Key="Radar.Quadrant3Fill" Color="#2412A87B"/>
+    <SolidColorBrush x:Key="Radar.Quadrant1Fill" Color="#4738BDF8"/>
+    <SolidColorBrush x:Key="Radar.Quadrant3Fill" Color="#240EA5E9"/>
 
     <!-- Ver comentário equivalente em Themes/Dark.xaml sobre por que essas SystemColors
          precisam ser sobrescritas (popup/hover do menu "Opções"). -->
     <SolidColorBrush x:Key="{x:Static SystemColors.MenuBrushKey}" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.MenuTextBrushKey}" Color="#0F2A2E"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#12A87B"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.MenuTextBrushKey}" Color="#0F172A"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#0EA5E9"/>
     <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FFFFFF"/>
 
     <!-- Ver comentário equivalente em Themes/Dark.xaml sobre o popup de dropdown do ComboBox. -->
     <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.WindowTextBrushKey}" Color="#0F2A2E"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.WindowTextBrushKey}" Color="#0F172A"/>
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="#0F2A2E"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="#0F172A"/>
 
     <!-- Ver comentário equivalente em Themes/Dark.xaml. Bem mais apagada aqui: o quadrado
          escuro do ícone contrasta muito com o fundo claro deste tema. -->
