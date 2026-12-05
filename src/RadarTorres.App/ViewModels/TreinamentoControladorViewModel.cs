@@ -28,7 +28,7 @@ namespace RadarTorres.App.ViewModels;
 /// 2D, em tempo real, o melhor genoma encontrado até agora — são dois laços independentes sobre
 /// o mesmo <see cref="AmbienteTreinamento"/>: um rápido (fitness) e um visual (prévia).
 /// </summary>
-public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
+public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable, System.ComponentModel.IDataErrorInfo
 {
     private const double JanelaFlashDisparoSegundos = 0.3;
 
@@ -283,6 +283,26 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
         Graficos = new GraficosTreinamentoViewModel(HistoricoDaSessao);
         Tabela = new TabelaGeracoesViewModel(HistoricoDaSessao, HistoricoRecente);
     }
+
+    // ---------------------------------------------------------------- Validação (somente apresentação)
+    //
+    // Mensagens exibidas na janela "Configurar experimento" (IDataErrorInfo). NÃO bloqueiam nem
+    // alteram o treinamento: o "Iniciar" continua aplicando os mesmos ajustes de sempre (p.ex. o
+    // piso de 4 indivíduos em ParametrosAtuais) — aqui o usuário só é avisado, antes de executar,
+    // de que um valor será ajustado ou é inválido.
+
+    string System.ComponentModel.IDataErrorInfo.Error => string.Empty;
+
+    string System.ComponentModel.IDataErrorInfo.this[string nome] => nome switch
+    {
+        nameof(TamanhoPopulacao) when _tamanhoPopulacao < 4 =>
+            "A população precisa ter ao menos 4 indivíduos; um valor menor será ajustado para 4 ao executar.",
+        nameof(TaxaMutacao) when _taxaMutacao is < 0 or > 1 =>
+            "A mutação estrutural é uma probabilidade e deve estar entre 0 e 1 (ex.: 0,01).",
+        nameof(MetaGeracoes) when _metaGeracoes < 0 =>
+            "A meta de gerações não pode ser negativa. Use 0 para treinar até você parar.",
+        _ => string.Empty
+    };
 
     /// <summary>Séries dos gráficos de evolução (LiveCharts2) — apresentação pura, não altera os dados.</summary>
     public GraficosTreinamentoViewModel Graficos { get; }
