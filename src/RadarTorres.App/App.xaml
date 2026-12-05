@@ -17,6 +17,10 @@
                 <!-- Estilos das janelas modais de formulário (diretriz de UX: ações no canto
                      superior direito abrindo modal centralizado) — ver Styles/Modal.xaml. -->
                 <ResourceDictionary Source="Styles/Modal.xaml"/>
+                <!-- Design System "Operations Center": botões, cards e selos (Styles/Buttons.xaml,
+                     Styles/Cards.xaml) — estilos nomeados, só usados pelas telas já migradas. -->
+                <ResourceDictionary Source="Styles/Buttons.xaml"/>
+                <ResourceDictionary Source="Styles/Cards.xaml"/>
                 <!-- ComboBox/ComboBoxItem/TextBox/CheckBox globais (corrige contraste — ver
                      Styles/Controls.xaml). Mesclado por último: Application.Resources é
                      consultado depois dos Resources locais de cada tela, então uma tela que

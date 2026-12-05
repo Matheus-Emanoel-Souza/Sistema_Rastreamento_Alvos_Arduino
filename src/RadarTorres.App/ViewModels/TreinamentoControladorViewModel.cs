@@ -278,7 +278,17 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
         AtualizarParametrosEmUso(ParametrosAtuais, treinador: null);
         CarregarHistorico();
         CarregarEventos();
+
+        // Camada de apresentação dos gráficos/tabela (só leem as coleções acima — ver as classes).
+        Graficos = new GraficosTreinamentoViewModel(HistoricoDaSessao);
+        Tabela = new TabelaGeracoesViewModel(HistoricoDaSessao, HistoricoRecente);
     }
+
+    /// <summary>Séries dos gráficos de evolução (LiveCharts2) — apresentação pura, não altera os dados.</summary>
+    public GraficosTreinamentoViewModel Graficos { get; }
+
+    /// <summary>Tabela de resultados por geração (ordenação, filtros e exportação).</summary>
+    public TabelaGeracoesViewModel Tabela { get; }
 
     /// <summary>
     /// Traz do banco o histórico de execução das sessões anteriores — é o que permite abrir a tela
@@ -2373,5 +2383,7 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
         _timerPreview.Stop();
         _timerEstado.Stop();
         _cronometroSessao.Stop();
+        Graficos.Dispose();
+        Tabela.Dispose();
     }
 }
