@@ -380,6 +380,26 @@ expõe as coleções visuais do diagrama da rede (`NeuroniosVisuais`/`ConexoesVi
 testado indiretamente por `AlgoritmoGeneticoTests`, `AmbienteTreinamentoTests`,
 `EvolucaoDoTreinamentoTests`.
 
+### `GraficosTreinamentoViewModel`
+**Função:** séries dos gráficos da tela de treinamento (LiveCharts2), derivadas de
+`TreinamentoControladorViewModel.HistoricoDaSessao`. Apresentação pura: os valores de "Melhor
+fitness" e "Fitness médio" são exatamente os registrados, sem suavização; a única transformação é a
+média móvel do melhor (janela `JanelaIndicadoresAprendizado`), nomeada na legenda como
+"transformação visual" e emitida só com a janela completa. Pontos novos são entregues ao gráfico em
+lote (`DispatcherTimer`, 300 ms); a série própria da execução sobrevive à janela deslizante da
+sessão e é limitada a `LimitePontosPorSerie` (20 000) pontos, descartando só os mais antigos
+(sem reamostragem). Destaca a geração do melhor resultado. **Quem usa:**
+`TreinamentoControladorView.xaml` (via `TreinamentoControladorViewModel.Graficos`); testado por
+`GraficosTreinamentoTests`.
+
+### `TabelaGeracoesViewModel`
+**Função:** visão da tabela "Resultados por geração" com ordenação, filtro por número de geração e
+filtro "só recordes", sobre as mesmas coleções da ViewModel de treinamento (sessão atual ou últimos
+registros salvos), por meio de `ListCollectionView` próprias — não altera nem reordena os
+registros. A exportação CSV (`Helpers/ExportadorCsv`) grava os valores brutos das linhas visíveis.
+**Quem usa:** `TreinamentoControladorView.xaml` (via `TreinamentoControladorViewModel.Tabela`);
+testado por `TabelaGeracoesTests`.
+
 ### `EstatisticasTreinamentoViewModel`
 **Função:** ViewModel da tela "Estatísticas de Treinamento" — exclusiva do Administrador (ver
 `IPermissionService`): mostra a evolução de longo prazo do fitness médio a cada 500 gerações
@@ -449,11 +469,22 @@ detecção → seleção de torre, com botão para zerar as estatísticas acumul
 formatado em blocos, com botão para exportar em PDF. **DataContext:** `TermosDeUsoViewModel`.
 
 ### `TreinamentoControladorView.xaml`
-**Função:** tela de treinamento do controlador neuroevolutivo — Canvas 2D animando o episódio
-do melhor genoma em tempo real (torres, alvos, miras, campos de visão), diagrama da rede neural
-(nós/conexões), gráfico de evolução do fitness por geração, lista "Regras aprendidas" e
-controles para iniciar/pausar/resetar o treinamento e ajustar `ParametrosTreinamento`.
-**DataContext:** `TreinamentoControladorViewModel`.
+**Função:** tela de treinamento do controlador neuroevolutivo, no Design System "Operations Center"
+(sem painel lateral interno), em cinco regiões: (1) cabeçalho com estado e barra de comandos
+(Executar, Pausar, Continuar, Cancelar execução, Configurar experimento, Cenário, Histórico e
+comparação, Exportar, Mais) e barra de progresso; (2) indicadores separados em "AGORA"
+(instantâneos) e "HISTÓRICO" (da execução); (3) gráficos LiveCharts2 (fitness, resultado do episódio,
+distribuição) ao lado da simulação 2D e do diagrama da rede neural; (4) abas com a tabela de
+resultados por geração, o último episódio e o log; (5) acesso ao histórico/comparação de
+experimentos (`EstatisticasAnaliseWindow`, não modal). Os comandos e bindings são os mesmos da
+versão anterior — nenhuma regra de negócio mudou. **DataContext:** `TreinamentoControladorViewModel`.
+
+### `ConfigurarExperimentoWindow.xaml`
+**Função:** janela "Configurar experimento", organizada por categoria (gerais, parâmetros evolutivos,
+arquitetura da rede com representação visual, ambiente experimental), com descrição de cada
+parâmetro e mensagens de validação (`IDataErrorInfo` na ViewModel — apenas informativas; não
+bloqueiam nem alteram o treinamento). Não exibe nome/semente/modo de execução, pois o treinador não
+os suporta. **DataContext:** `TreinamentoControladorViewModel`.
 
 ### `EstatisticasTreinamentoView.xaml`
 **Função:** tela exclusiva do Administrador com os marcos de fitness médio a cada 500 gerações,
