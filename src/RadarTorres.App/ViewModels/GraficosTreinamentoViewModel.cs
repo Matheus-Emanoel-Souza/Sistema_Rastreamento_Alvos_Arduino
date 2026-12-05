@@ -183,7 +183,7 @@ public sealed class GraficosTreinamentoViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>Entrega ao gráfico, de uma só vez, tudo que chegou desde o último quadro.</summary>
-    private void Descarregar()
+    internal void Descarregar()
     {
         if (_disposto) return;
         if (!_recarregarTudo && _pendentes.Count == 0) return;
