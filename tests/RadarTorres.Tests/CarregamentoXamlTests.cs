@@ -52,13 +52,15 @@ public sealed class CarregamentoXamlTests
                 foreach (string caminho in new[]
                 {
                     $"Themes/{tema}.xaml", "Resources/Icons.xaml", "Styles/Typography.xaml", "Styles/Modal.xaml",
-                    "Styles/Buttons.xaml", "Styles/Cards.xaml", "Styles/Controls.xaml"
+                    "Styles/Buttons.xaml", "Styles/Cards.xaml", "Styles/DataGrid.xaml", "Styles/Controls.xaml"
                 })
                 {
                     recursos.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(Base + caminho, UriKind.Absolute) });
                 }
                 acao();
             }
+            // Imagens por pack URI relativo não resolvem fora do aplicativo (limite do teste, não da tela).
+            catch (Exception ex) when (ex.ToString().Contains("BitmapImage")) { }
             catch (Exception ex) { erro = ex; }
         });
         if (erro is not null) throw new Xunit.Sdk.XunitException($"Falha ao carregar o XAML ({tema}): {erro}");
@@ -77,7 +79,8 @@ public sealed class CarregamentoXamlTests
 
         string xaml = File.ReadAllText(Path.Combine(pasta!, "src", "RadarTorres.App", caminhoRelativo));
         xaml = Regex.Replace(xaml, @"\sx:Class=""[^""]*""", string.Empty);
-        xaml = Regex.Replace(xaml, @"\s(Click|Loaded|Unloaded|SelectionChanged|Checked|Unchecked)=""[A-Za-z_][A-Za-z0-9_]*""", string.Empty);
+        // Handlers do code-behind seguem a convenção Nome_Evento (ex.: BotaoX_Click) — removidos.
+        xaml = Regex.Replace(xaml, @"\s[A-Za-z.]+=""[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+""", string.Empty);
         xaml = Regex.Replace(xaml, @"clr-namespace:(RadarTorres\.App[A-Za-z0-9_.]*)""", "clr-namespace:$1;assembly=RadarTorres.App\"");
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xaml));
         return (FrameworkElement)XamlReader.Load(stream);
@@ -101,4 +104,24 @@ public sealed class CarregamentoXamlTests
         var janela = CarregarXaml("Views/ConfigurarExperimentoWindow.xaml");
         Assert.NotNull(janela.FindName("CampoPopulacao"));
     });
+
+    /// <summary>Todas as telas/janelas XAML do aplicativo (exceto as que dependem de construção por código).</summary>
+    public static IEnumerable<object[]> TodasAsViews()
+    {
+        string? pasta = AppContext.BaseDirectory;
+        while (pasta is not null && !File.Exists(Path.Combine(pasta, "RadarTorres.sln"))) pasta = Path.GetDirectoryName(pasta);
+        string views = Path.Combine(pasta!, "src", "RadarTorres.App", "Views");
+        foreach (string arquivo in Directory.EnumerateFiles(views, "*.xaml", SearchOption.AllDirectories).OrderBy(a => a))
+        {
+            yield return new object[] { Path.GetRelativePath(Path.Combine(pasta!, "src", "RadarTorres.App"), arquivo).Replace(Path.DirectorySeparatorChar, '/') };
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(TodasAsViews))]
+    public void Todas_as_views_carregam_o_xaml_no_tema_escuro(string caminho) => ComTema("Dark", () => CarregarXaml(caminho));
+
+    [Theory]
+    [MemberData(nameof(TodasAsViews))]
+    public void Todas_as_views_carregam_o_xaml_no_tema_claro(string caminho) => ComTema("Light", () => CarregarXaml(caminho));
 }

@@ -21,6 +21,7 @@
                      Styles/Cards.xaml) — estilos nomeados, só usados pelas telas já migradas. -->
                 <ResourceDictionary Source="Styles/Buttons.xaml"/>
                 <ResourceDictionary Source="Styles/Cards.xaml"/>
+                <ResourceDictionary Source="Styles/DataGrid.xaml"/>
                 <!-- ComboBox/ComboBoxItem/TextBox/CheckBox globais (corrige contraste — ver
                      Styles/Controls.xaml). Mesclado por último: Application.Resources é
                      consultado depois dos Resources locais de cada tela, então uma tela que
