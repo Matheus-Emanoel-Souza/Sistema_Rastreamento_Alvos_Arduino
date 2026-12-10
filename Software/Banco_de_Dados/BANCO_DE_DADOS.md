@@ -389,6 +389,20 @@ em episódios nunca vistos no treino (fitness, abatidos, escapados, tiros errado
 resposta, trocas de alvo penalizadas, cooperações concedidas/negadas), mais `FonteDados` —
 proveniência do número, nunca deixada em branco. Só inserção.
 
+### `experimentos_modos_controlador`
+Ensaio dos modos de funcionamento do controlador (Anexo A do artigo), gravado pelo botão "Gerar
+todos os testes" da tela "Estatísticas de Treinamento" (`ExecutorModosControlador`). Uma linha por
+combinação e por execução independente: `LOTE` (uma pressão do botão), `MODO_CHAVE` (`heur`,
+`fixa_heur`, `fixa_pura`, `din_heur`, `din_pura`), `TOPOLOGIA` (`FIXA_7_8_2` por algoritmo
+genético, `NEAT` ou `NENHUMA`), `USA_HEURISTICA`, `USA_REDE`, `EXECUCAO` (0 para a heurística
+sozinha, que não treina), parâmetros (`GERACOES`, `TAMANHO_POPULACAO`), treino (`FITNESS_PICO_TREINO`,
+`GERACAO_DO_PICO`), teste em seeds reservadas (`FITNESS_TESTE_MEDIO/DESVIO`, `TAXA_ABATE`,
+`TAXA_RECUSA`, `SEEDS_TESTE_INICIO/QTD`) e as séries completas em JSON: `CURVA_MELHOR_JSON` e
+`CURVA_MEDIO_JSON` (por geração) e `FITNESS_POR_SEED_JSON` (permite teste pareado seed a seed).
+Os 7 modos do texto mapeiam para 5 chaves: "rede dinâmica sem heurística" e "só a rede dinâmica"
+são o mesmo ensaio (`din_pura`), assim como "rede fixa sem heurística" e "só a rede fixa"
+(`fixa_pura`). Só inserção; índice em `(LOTE, MODO_CHAVE)`.
+
 ### `dashboard_graficos`
 Gráficos montados pelo usuário na tela "Dashboards" (seção "Dados" da barra lateral, exclusiva do
 Administrador) — qual fonte de dados (`FonteChave`, ex. `"MarcosFitness"`), qual campo vira eixo X

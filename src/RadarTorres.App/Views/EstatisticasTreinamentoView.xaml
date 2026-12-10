@@ -276,6 +276,36 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,12,0,0">
 
+                <!-- ENSAIO DOS MODOS DE FUNCIONAMENTO DO CONTROLADOR (Anexo A do artigo): rede fixa 7-8-2 /
+                     rede dinâmica NEAT, com e sem heurística, e a heurística sozinha. Cada execução é gravada
+                     em experimentos_modos_controlador (ver ExecutorModosControlador). -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="ENSAIO DOS MODOS DE FUNCIONAMENTO DO CONTROLADOR (ANEXO A)" Style="{StaticResource CardTitle}"/>
+                        <TextBlock Text="{Binding DescricaoEnsaioModos}" Style="{StaticResource CardTitle}" FontSize="11" FontWeight="Normal"
+                                   Margin="0,0,0,10" TextWrapping="Wrap"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Button Content="Gerar todos os testes" Command="{Binding GerarEnsaioModosCommand}"
+                                    ToolTip="Treina e avalia os 7 modos de funcionamento e grava cada combinação no banco de dados."/>
+                            <Button Content="Parar" Command="{Binding PararEnsaioModosCommand}" Margin="8,0,0,0"
+                                    ToolTip="Interrompe após a execução em andamento — as já concluídas continuam gravadas."/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding StatusEnsaioModos}" FontSize="11" Margin="0,0,0,10" TextWrapping="Wrap"
+                                   FontFamily="{DynamicResource Font.Mono}" Foreground="{DynamicResource Text.Secondary}"/>
+                        <DataGrid ItemsSource="{Binding LinhasEnsaioModos}" AutoGenerateColumns="False" IsReadOnly="True"
+                                  CanUserAddRows="False" CanUserDeleteRows="False" GridLinesVisibility="Horizontal"
+                                  HeadersVisibility="Column" HorizontalScrollBarVisibility="Auto">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Modo" Binding="{Binding Modo}" Width="*"/>
+                                <DataGridTextColumn Header="Execuções" Binding="{Binding Execucoes}"/>
+                                <DataGridTextColumn Header="Fitness de teste (média ± dp)" Binding="{Binding FitnessTeste}"/>
+                                <DataGridTextColumn Header="Taxa de abate" Binding="{Binding TaxaAbate}"/>
+                                <DataGridTextColumn Header="Pico de treino" Binding="{Binding PicoTreino}"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+
                 <!--
                     ANÁLISE EXPERIMENTAL DE HIPERPARÂMETROS (pedida no parecer do artigo).
                     Duas tabelas no MESMO painel, cada configuração em uma linha: a primeira varia

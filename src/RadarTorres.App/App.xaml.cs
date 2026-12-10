@@ -240,6 +240,7 @@ public partial class App : Application
         services.AddSingleton<IEventoTreinamentoRepository, SqliteEventoTreinamentoRepository>();
         services.AddSingleton<IInstantaneoComportamentoRepository, SqliteInstantaneoComportamentoRepository>();
         services.AddSingleton<IExperimentoHiperparametrosRepository, SqliteExperimentoHiperparametrosRepository>();
+        services.AddSingleton<IExperimentoModoControladorRepository, SqliteExperimentoModoControladorRepository>();
         // Registro de versões da rede neural do controlador e das baterias de comparação táticas
         // entre elas (ver Software/Qualidade/REDESENHO_CONTROLADOR_V2.md) — sem tela própria ainda,
         // registrado aqui por consistência com os demais repositórios de experimento.
@@ -249,6 +250,7 @@ public partial class App : Application
         // Singleton (não transient): a trava de execução simultânea da bateria de experimentos
         // vive na instância — ver IExecutorExperimentosHiperparametros.EmExecucao.
         services.AddSingleton<IExecutorExperimentosHiperparametros, ExecutorExperimentosHiperparametros>();
+        services.AddSingleton<IExecutorModosControlador, ExecutorModosControlador>();
 
         // --- Layout do painel principal (posição/tamanho dos cards definidos pelo usuário)
         services.AddSingleton<IDashboardLayoutRepository, DashboardLayoutRepository>();
