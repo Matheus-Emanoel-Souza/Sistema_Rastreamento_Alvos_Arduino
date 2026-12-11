@@ -400,6 +400,19 @@ registros. A exportação CSV (`Helpers/ExportadorCsv`) grava os valores brutos 
 **Quem usa:** `TreinamentoControladorView.xaml` (via `TreinamentoControladorViewModel.Tabela`);
 testado por `TabelaGeracoesTests`.
 
+### `TelaCheiaCard` e `ZoomCtrlRoda` (Views)
+**Função:** mecânica de interface da tela de Treinamento do Controlador, sem regra de negócio.
+`TelaCheiaCard` move o conteúdo de um card (Evolução por geração, Simulação 2D, Rede neural,
+Resultados) para uma janela sem bordas maximizada e o devolve ao card ao fechar (Esc ou o mesmo
+botão). Como os controles são movidos, e não copiados, eles continuam ligados à mesma ViewModel e
+atualizando em tempo real; o `NameScope` da view é repassado ao host para que os Storyboards com
+`TargetName` (farol da simulação) continuem resolvendo os nomes. `ZoomCtrlRoda` é uma propriedade
+anexada de zoom por **Ctrl+roda do mouse**: modo `Livre` (simulação e rede — amplia em torno do
+cursor de 100 % a 1000 %, arrastar desloca a vista, duplo clique volta a 100 %) e modo `Layout`
+(abas de resultados — `LayoutTransform` de 50 % a 300 %, texto nítido). Nos gráficos, o Ctrl+roda
+usa o zoom nativo do LiveCharts2 no eixo X. **Quem usa:** `TreinamentoControladorView.xaml(.cs)`;
+cálculo do zoom testado por `ZoomCtrlRodaTests`.
+
 ### `EstatisticasTreinamentoViewModel`
 **Função:** ViewModel da tela "Estatísticas de Treinamento" — exclusiva do Administrador (ver
 `IPermissionService`): mostra a evolução de longo prazo do fitness médio a cada 500 gerações

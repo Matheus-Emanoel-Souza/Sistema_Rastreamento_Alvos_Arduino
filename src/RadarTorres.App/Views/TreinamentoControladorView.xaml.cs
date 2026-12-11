@@ -175,25 +175,35 @@ public partial class TreinamentoControladorView : UserControl
         }
     }
 
-    // ---------------------------------------------------------------- Gráficos
+    // ---------------------------------------------------------------- Cards: tela cheia e gráficos
 
-    private bool _graficoAmpliado;
+    private readonly Dictionary<Border, TelaCheiaCard> _telasCheias = new();
 
     /// <summary>
-    /// Alterna o modo "gráfico ampliado": oculta a coluna da simulação/rede para o gráfico ocupar a
-    /// largura toda. É só layout — a simulação e a rede continuam rodando normalmente por baixo.
+    /// Botão "expandir" de cada card (Tag = x:Name do card): abre o conteúdo do card em tela
+    /// cheia ou, se já estiver aberto, devolve-o ao card. É só layout — o conteúdo continua
+    /// ligado ao mesmo ViewModel e atualizando em tempo real (ver <see cref="TelaCheiaCard"/>).
     /// </summary>
-    private void BotaoAmpliarGrafico_Click(object sender, RoutedEventArgs e)
+    private void BotaoTelaCheia_Click(object sender, RoutedEventArgs e)
     {
-        _graficoAmpliado = !_graficoAmpliado;
-        ColunaSimulacaoRede.Visibility = _graficoAmpliado ? Visibility.Collapsed : Visibility.Visible;
-        ColunaEspaco.Width = _graficoAmpliado ? new GridLength(0) : new GridLength(8);
-        ColunaLateral.MinWidth = _graficoAmpliado ? 0 : 300;
-        ColunaLateral.Width = _graficoAmpliado ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-        IconeAmpliar.Text = _graficoAmpliado ? "" : "";
-        BotaoAmpliarGrafico.ToolTip = _graficoAmpliado
-            ? "Voltar ao layout com simulação e rede neural"
-            : "Ampliar o gráfico (oculta simulação e rede; clique de novo para voltar)";
+        if (sender is not Button { Tag: string nomeCard } botao || FindName(nomeCard) is not Border card) return;
+
+        if (!_telasCheias.TryGetValue(card, out var telaCheia))
+        {
+            telaCheia = new TelaCheiaCard(card, this);
+            telaCheia.AbertoMudou += aberto => AtualizarBotaoTelaCheia(botao, aberto);
+            _telasCheias[card] = telaCheia;
+        }
+
+        telaCheia.Alternar();
+    }
+
+    private static void AtualizarBotaoTelaCheia(Button botao, bool aberto)
+    {
+        if (botao.Content is TextBlock icone) icone.Text = aberto ? "" : "";
+        botao.ToolTip = aberto
+            ? "Voltar ao layout normal (Esc)"
+            : "Expandir em tela cheia (Esc ou clique de novo para voltar)";
     }
 
     private void BotaoRestaurarZoom_Click(object sender, RoutedEventArgs e) => _viewModel.Graficos.RestaurarZoom();
