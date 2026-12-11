@@ -1,39 +1,58 @@
 <Window x:Class="RadarTorres.App.Views.ConfigurarExperimentoWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Configurar experimento" Height="520" Width="440"
+        Title="Configurar experimento" Height="720" Width="560" MinHeight="480" MinWidth="460"
         WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip"
         Background="{DynamicResource Bg.Window}"
         Foreground="{DynamicResource Text.Primary}"
         FontFamily="{DynamicResource Font.Body}">
 
     <!--
-        Parâmetros do PRÓXIMO "Iniciar"/"Resetar" do treinamento (população, teto de
-        complexidade, mutação estrutural, meta de gerações, eixo Z) —
-        antes eram campos inline na barra lateral da tela de Treinamento do Controlador;
-        movidos para esta janela modal para liberar espaço útil na tela principal (pedido do
-        usuário). Reaproveita a MESMA ViewModel da tela (DataContext setado no code-behind):
-        nenhuma lógica nova, nenhum parâmetro renomeado, só uma apresentação diferente das
-        mesmas propriedades (TamanhoPopulacao, NeuroniosOcultosSelecionado, TaxaMutacao,
-        MetaGeracoes, EixoZHabilitado). Os parâmetros de experimento
-        (aqui) continuam separados das heurísticas operacionais, que ficam em Configurações.
+        Parâmetros do PRÓXIMO "Executar"/"Resetar" do treinamento, organizados por categoria.
+        Reaproveita a MESMA ViewModel da tela (DataContext no code-behind): nenhuma lógica nova,
+        nenhum parâmetro renomeado — só outra apresentação das mesmas propriedades
+        (MetaGeracoes, TamanhoPopulacao, TaxaMutacao, NeuroniosOcultosSelecionado, EixoZHabilitado,
+        bônus/troca de alvo, torres desativadas). As mensagens de validação vêm de IDataErrorInfo
+        na ViewModel (só avisam; não bloqueiam nem mudam o comportamento do treinamento).
+
+        NÃO são exibidos "nome do experimento", "semente aleatória" nem "modo de execução": o
+        treinador atual não os suporta, e expô-los como se existissem seria inventar funcionalidade
+        (ver a nota na categoria "Configurações gerais").
     -->
     <Window.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolParaVisibilidade"/>
-        <Style TargetType="Button">
-            <Setter Property="Padding" Value="12,7"/>
-            <Setter Property="Background" Value="{DynamicResource Border.Control}"/>
-            <Setter Property="Foreground" Value="{DynamicResource Text.Primary}"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Margin" Value="0,0,8,0"/>
+        <Style TargetType="Button" BasedOn="{StaticResource Botao.Secundario}"/>
+        <Style x:Key="Descricao" TargetType="TextBlock" BasedOn="{StaticResource Kpi.Detalhe}">
+            <Setter Property="Margin" Value="0,3,0,0"/>
         </Style>
-        <!-- TextBox/ComboBox/ComboBoxItem: estilo global em Styles/Controls.xaml. -->
-        <Style x:Key="ParametroLabel" TargetType="TextBlock">
+        <Style x:Key="Rotulo" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}"/>
-            <Setter Property="Margin" Value="0,10,0,2"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Text.Primary}"/>
+            <Setter Property="Margin" Value="0,12,0,3"/>
         </Style>
+        <Style x:Key="Erro" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{DynamicResource Danger.Text}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,3,0,0"/>
+        </Style>
+        <Style x:Key="TituloCategoria" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Accent.Text}"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
+        </Style>
+        <Style x:Key="CaixaArq" TargetType="Border" BasedOn="{StaticResource Selo}">
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="12,8"/>
+        </Style>
+
+        <!-- Campo com erro: borda vermelha E mensagem textual (nunca só cor). -->
+        <ControlTemplate x:Key="ModeloErro">
+            <AdornedElementPlaceholder>
+                <Border BorderBrush="{DynamicResource Danger.Fill}" BorderThickness="2" CornerRadius="3"/>
+            </AdornedElementPlaceholder>
+        </ControlTemplate>
     </Window.Resources>
 
     <Grid Margin="20">
@@ -43,67 +62,144 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Margin="0,0,0,8">
-            <TextBlock Text="CONFIGURAR EXPERIMENTO" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Accent.Fill}"/>
-            <TextBlock Foreground="{DynamicResource Text.Secondary}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
-                       Text="Valem a partir do próximo &quot;Iniciar&quot; ou &quot;Resetar&quot; — não afetam um treinamento já em andamento."/>
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock Text="Configurar experimento" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}"/>
+            <TextBlock Style="{StaticResource Descricao}" Text="Valem a partir do próximo &quot;Executar&quot; ou &quot;Resetar&quot; — não afetam um treinamento já em andamento."/>
         </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel>
-                <TextBlock Text="Meta de gerações (0 = sem meta)" Style="{StaticResource ParametroLabel}"/>
-                <TextBox Text="{Binding MetaGeracoes, UpdateSourceTrigger=PropertyChanged}"
-                         ToolTip="Com meta definida, a barra de progresso mostra o percentual concluído e o treinamento para sozinho ao alcançá-la. Com 0, o treinamento roda até você mandar parar — o NEAT não tem condição de parada própria nesta aplicação."/>
+            <StackPanel Margin="0,0,8,0">
 
-                <TextBlock Text="Tamanho da população" Style="{StaticResource ParametroLabel}"/>
-                <TextBox Text="{Binding TamanhoPopulacao, UpdateSourceTrigger=PropertyChanged}"/>
+                <!-- ============ CONFIGURAÇÕES GERAIS ============ -->
+                <Border Style="{StaticResource Card.Superficie}" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource TituloCategoria}" Text="Configurações gerais"/>
+                        <TextBlock Style="{StaticResource Rotulo}" Text="Meta de gerações (0 = sem meta)"/>
+                        <TextBox x:Name="CampoMeta" Validation.ErrorTemplate="{StaticResource ModeloErro}"
+                                 Text="{Binding MetaGeracoes, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, ValidatesOnExceptions=True}"
+                                 AutomationProperties.Name="Meta de gerações"/>
+                        <TextBlock Style="{StaticResource Descricao}"
+                                   Text="Com meta definida, a barra de progresso mostra o percentual e o treinamento para sozinho ao alcançá-la. Com 0, roda até você cancelar."/>
+                        <TextBlock Style="{StaticResource Erro}" Text="{Binding (Validation.Errors)[0].ErrorContent, ElementName=CampoMeta}"/>
+                        <TextBlock Style="{StaticResource Descricao}" FontStyle="Italic" Margin="0,12,0,0"
+                                   Text="Nome do experimento, semente aleatória e modo de execução ainda não são parâmetros suportados pelo treinador e, por isso, não aparecem aqui."/>
+                    </StackPanel>
+                </Border>
 
-                <TextBlock Text="Teto de complexidade (conexões)" Style="{StaticResource ParametroLabel}"/>
-                <ComboBox ItemsSource="{Binding NeuroniosOcultosDisponiveis}" SelectedItem="{Binding NeuroniosOcultosSelecionado}"
-                          ToolTip="Substitui a antiga lista de 'neurônios na camada oculta': com NEAT não se escolhe quantos neurônios a rede tem — escolhe-se até onde ela pode crescer."/>
+                <!-- ============ PARÂMETROS EVOLUTIVOS ============ -->
+                <Border Style="{StaticResource Card.Superficie}" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource TituloCategoria}" Text="Parâmetros evolutivos (NEAT)"/>
+                        <TextBlock Style="{StaticResource Rotulo}" Text="Tamanho da população"/>
+                        <TextBox x:Name="CampoPopulacao" Validation.ErrorTemplate="{StaticResource ModeloErro}"
+                                 Text="{Binding TamanhoPopulacao, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, ValidatesOnExceptions=True}"
+                                 AutomationProperties.Name="Tamanho da população"/>
+                        <TextBlock Style="{StaticResource Descricao}"
+                                   Text="Quantos indivíduos (redes) competem a cada geração. Populações maiores exploram mais soluções, mas cada geração demora mais."/>
+                        <TextBlock Style="{StaticResource Erro}" Text="{Binding (Validation.Errors)[0].ErrorContent, ElementName=CampoPopulacao}"/>
 
-                <TextBlock Text="Mutação estrutural (0-1)" Style="{StaticResource ParametroLabel}"/>
-                <TextBox Text="{Binding TaxaMutacao, UpdateSourceTrigger=PropertyChanged}"
-                         ToolTip="Probabilidade de um descendente ganhar um NEURÔNIO novo. Mutação de peso e mutação de estrutura são eventos distintos; o que sobra é redistribuído entre as outras mutações. Valores do plano experimental: 0,005 · 0,01 (padrão) · 0,02."/>
+                        <TextBlock Style="{StaticResource Rotulo}" Text="Mutação estrutural (0–1)"/>
+                        <TextBox x:Name="CampoMutacao" Validation.ErrorTemplate="{StaticResource ModeloErro}"
+                                 Text="{Binding TaxaMutacao, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, ValidatesOnExceptions=True}"
+                                 AutomationProperties.Name="Mutação estrutural"/>
+                        <TextBlock Style="{StaticResource Descricao}"
+                                   Text="Probabilidade de um descendente ganhar um neurônio novo (mutação de estrutura, distinta da mutação de pesos). Valores do plano experimental: 0,005 · 0,01 (padrão) · 0,02."/>
+                        <TextBlock Style="{StaticResource Erro}" Text="{Binding (Validation.Errors)[0].ErrorContent, ElementName=CampoMutacao}"/>
+                    </StackPanel>
+                </Border>
 
-                <CheckBox Content="Considerar a altura dos alvos (eixo Z)" Margin="0,16,0,0"
-                          IsChecked="{Binding EixoZHabilitado}"
-                          Foreground="{DynamicResource Text.Primary}" FontSize="12"
-                          ToolTip="Vale a partir do próximo &quot;Iniciar&quot;, &quot;Resetar&quot; ou simulação avulsa — um episódio já em curso não muda de dimensão no meio."/>
-                <TextBlock Text="{Binding DescricaoEixoZ}" Style="{StaticResource ParametroLabel}"
-                           Margin="0,4,0,0" FontStyle="Italic" TextWrapping="Wrap"/>
+                <!-- ============ ARQUITETURA DA REDE ============ -->
+                <Border Style="{StaticResource Card.Superficie}" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource TituloCategoria}" Text="Arquitetura da rede neural"/>
+                        <TextBlock Style="{StaticResource Descricao}" Margin="0,0,0,10"
+                                   Text="No NEAT a topologia evolui: entradas e saídas são fixas, a camada oculta cresce durante o treino até o teto de complexidade."/>
 
-                <CheckBox Content="Bônus por ataque conjunto" Margin="0,16,0,0"
-                          IsChecked="{Binding HabilitarBonusAtaqueConjunto}"
-                          Foreground="{DynamicResource Text.Primary}" FontSize="12"
-                          ToolTip="Soma pontuação extra quando a torre adjacente mais próxima do alvo dispara JUNTO com a torre principal e é esse segundo disparo quem abate o alvo (a principal já havia errado) — recompensa a cooperação, não só o disparo em si."/>
+                        <!-- Representação visual simplificada: entradas → evolução → saídas. -->
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="1.6*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource CaixaArq}">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="{Binding EntradasDaRede}" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" FontFamily="{DynamicResource Font.Mono}"/>
+                                    <TextBlock Text="entradas" Style="{StaticResource Kpi.Detalhe}" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="&#xE76C;" FontFamily="{StaticResource Font.Icones}" Margin="8,0" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}"/>
+                            <Border Grid.Column="2" Style="{StaticResource CaixaArq}" BorderBrush="{DynamicResource Accent.Fill}">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="Camada oculta evolutiva" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center"/>
+                                    <TextBlock Style="{StaticResource Kpi.Detalhe}" HorizontalAlignment="Center" TextAlignment="Center">
+                                        <Run Text="até"/> <Run Text="{Binding NeuroniosOcultosSelecionado}" FontWeight="Bold"/> <Run Text="conexões"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Grid.Column="3" Text="&#xE76C;" FontFamily="{StaticResource Font.Icones}" Margin="8,0" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}"/>
+                            <Border Grid.Column="4" Style="{StaticResource CaixaArq}">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="{Binding SaidasDaRede}" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" FontFamily="{DynamicResource Font.Mono}"/>
+                                    <TextBlock Text="saídas" Style="{StaticResource Kpi.Detalhe}" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                        <TextBlock Style="{StaticResource Descricao}" Margin="0,8,0,0">
+                            <Run Text="Ativação:"/> <Run Text="{Binding FuncaoAtivacaoTexto, Mode=OneWay}" FontWeight="SemiBold"/>
+                            <Run Text=" · Topologia:"/> <Run Text="{Binding TopologiaTexto, Mode=OneWay}" FontWeight="SemiBold"/>
+                        </TextBlock>
 
-                <CheckBox Content="Permitir troca de alvo por proximidade" Margin="0,12,0,0"
-                          IsChecked="{Binding PermitirTrocaDeAlvoPorProximidade}"
-                          Foreground="{DynamicResource Text.Primary}" FontSize="12"
-                          ToolTip="Uma torre já comprometida com um alvo troca para outro alvo livre se ele estiver mais próximo dela — mesmo que o alvo anterior continue vivo. O alvo abandonado não é descartado: volta a concorrer pela seleção normal (inclusive pela mesma torre, depois)."/>
+                        <TextBlock Style="{StaticResource Rotulo}" Text="Teto de complexidade (conexões)"/>
+                        <ComboBox ItemsSource="{Binding NeuroniosOcultosDisponiveis}" SelectedItem="{Binding NeuroniosOcultosSelecionado}"
+                                  AutomationProperties.Name="Teto de complexidade"/>
+                        <TextBlock Style="{StaticResource Descricao}"
+                                   Text="Substitui a antiga escolha de 'neurônios na camada oculta': com NEAT não se escolhe quantos neurônios a rede tem — escolhe-se até onde ela pode crescer."/>
+                    </StackPanel>
+                </Border>
 
-                <TextBlock Text="Torres desativadas (simula menos recursos)" Style="{StaticResource ParametroLabel}" Margin="0,16,0,0"/>
-                <ItemsControl ItemsSource="{Binding TorresConfiguraveis}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <CheckBox Content="{Binding Nome}" IsChecked="{Binding Desativada}"
-                                      Foreground="{DynamicResource Text.Primary}" FontSize="12" Margin="0,2,0,0"
-                                      ToolTip="Torre desativada nunca é selecionada para um alvo nem atua como torre de ajuda — continua fisicamente presente (ainda pode ser invadida), só não participa da defesa."/>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <!-- ============ AMBIENTE EXPERIMENTAL ============ -->
+                <Border Style="{StaticResource Card.Superficie}" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource TituloCategoria}" Text="Ambiente experimental"/>
 
-                <TextBlock Style="{StaticResource ParametroLabel}" TextWrapping="Wrap" FontStyle="Italic" Margin="0,16,0,0">
-                    <Run Text="Alcance de mira e certeza mínima de disparo usados aqui são os mesmos ajustados em "/>
-                    <Run Text="Configurações → Controlador" FontWeight="SemiBold"/>
-                    <Run Text=" — valem a partir do próximo &quot;Iniciar&quot; ou &quot;Resetar&quot;."/>
-                </TextBlock>
+                        <CheckBox Content="Considerar a altura dos alvos (eixo Z)" Margin="0,10,0,0"
+                                  IsChecked="{Binding EixoZHabilitado}"/>
+                        <TextBlock Text="{Binding DescricaoEixoZ}" Style="{StaticResource Descricao}" FontStyle="Italic"/>
+
+                        <CheckBox Content="Bônus por ataque conjunto" Margin="0,12,0,0"
+                                  IsChecked="{Binding HabilitarBonusAtaqueConjunto}"/>
+                        <TextBlock Style="{StaticResource Descricao}"
+                                   Text="Soma pontuação extra quando a torre adjacente mais próxima dispara junto com a principal e é esse segundo disparo que abate o alvo — recompensa a cooperação."/>
+
+                        <CheckBox Content="Permitir troca de alvo por proximidade" Margin="0,12,0,0"
+                                  IsChecked="{Binding PermitirTrocaDeAlvoPorProximidade}"/>
+                        <TextBlock Style="{StaticResource Descricao}"
+                                   Text="Uma torre já comprometida com um alvo troca para outro livre mais próximo; o alvo abandonado volta a concorrer pela seleção normal."/>
+
+                        <TextBlock Style="{StaticResource Rotulo}" Text="Torres desativadas (simula menos recursos)"/>
+                        <ItemsControl ItemsSource="{Binding TorresConfiguraveis}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox Content="{Binding Nome}" IsChecked="{Binding Desativada}" Margin="0,2,0,0"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource Descricao}"
+                                   Text="Torre desativada nunca é selecionada nem ajuda outra — continua fisicamente presente (ainda pode ser invadida), só não participa da defesa."/>
+
+                        <TextBlock Style="{StaticResource Descricao}" FontStyle="Italic" Margin="0,14,0,0">
+                            <Run Text="Alcance de mira e certeza mínima de disparo são os mesmos ajustados em "/><Run Text="Configurações → Controlador" FontWeight="SemiBold"/><Run Text="."/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button Content="Fechar" IsCancel="True" Click="BotaoFechar_Click"/>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Style="{StaticResource Botao.Primario}" Content="Fechar" IsDefault="True" IsCancel="True" Margin="0" Click="BotaoFechar_Click"/>
         </StackPanel>
     </Grid>
 </Window>

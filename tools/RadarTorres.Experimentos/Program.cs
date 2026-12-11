@@ -37,6 +37,8 @@ public static class Program
             case "sobrevivencia": Sobrevivencia(args); return 0;
             case "comparacao": Comparacao(args); return 0;
             case "dificuldade": Dificuldade(args); return 0;
+            case "anexoa": AnexoA.Executar(args, PastaResultados); return 0;
+            case "anexoa-exportar": AnexoAExportador.Executar(args); return 0;
             default:
                 Console.WriteLine("Comandos: teto | ga | ablacao | hiperparametros | sobrevivencia | comparacao | dificuldade");
                 return 1;

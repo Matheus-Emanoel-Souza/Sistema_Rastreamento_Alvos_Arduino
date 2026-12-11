@@ -23,6 +23,7 @@
          neuroevolução diretamente (ver o comentário abaixo), e eles passaram a depender do
          SharpNEAT. Sem ProjectReference, o pacote não chega aqui transitivamente. -->
     <PackageReference Include="SharpNeat" Version="4.1.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.0" />
   </ItemGroup>
 
   <!--

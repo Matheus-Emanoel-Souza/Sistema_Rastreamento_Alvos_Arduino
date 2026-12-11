@@ -1,0 +1,206 @@
+% ============================================================
+% ANEXO A — Dados do controlador por modo de funcionamento
+% Compile com pdfLaTeX (duas passagens). Os gráficos leem os CSVs de AnexoA_dados/,
+% gerados por:  RadarTorres.Experimentos anexoa-exportar --db=<radartorres.db> --saida=AnexoA_dados
+% (os dados vêm da tabela experimentos_modos_controlador, preenchida pelo botão
+%  "Gerar todos os testes" da tela Estatísticas de Treinamento > EXPERIMENTOS).
+% ============================================================
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,labelsep=endash,skip=6pt}
+\captionsetup[table]{position=top}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepgfplotslibrary{statistics}
+\usepackage{url}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.7em}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\makeatletter
+\def\ps@ucl{%
+  \def\@oddhead{\hfil\normalfont\thepage}%
+  \def\@evenhead{\hfil\normalfont\thepage}%
+  \def\@oddfoot{}%
+  \def\@evenfoot{}%
+}
+\makeatother
+\pagestyle{ucl}
+
+\definecolor{cMelhor}{HTML}{1B6CA8}
+\definecolor{cMedio}{HTML}{D9822B}
+\definecolor{cHeur}{HTML}{B5342C}
+\newcommand{\dados}{AnexoA_dados}
+% Fitness médio da heurística sozinha nas mesmas seeds de teste (linha de referência dos gráficos).
+\newcommand{\fitnessHeuristica}{714.5}
+
+% \graficosModo{chave}{rótulo}{curva?}  — figura com curva de treino (se houver) e histograma do fitness por seed.
+\newcommand{\graficosModo}[3]{%
+\begin{figure}[H]
+\centering
+\IfFileExists{\dados/curva_#1.csv}{%
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\textwidth,height=5.6cm,xlabel={Geração},ylabel={Fitness de treino},
+  xmin=0,xmax=1000,grid=major,grid style={gray!25},legend style={font=\scriptsize,at={(0.5,-0.32)},anchor=north,legend columns=2},
+  tick label style={font=\scriptsize},label style={font=\small}]
+\addplot[cMelhor,thick] table[x=geracao,y=melhor_media,col sep=comma] {\dados/curva_#1.csv};
+\addplot[cMedio,thick] table[x=geracao,y=medio_media,col sep=comma] {\dados/curva_#1.csv};
+\addplot[cHeur,dashed,thick,domain=0:1000] {\fitnessHeuristica};
+\legend{Melhor da geração,Média da população,Só heurística}
+\end{axis}
+\end{tikzpicture}
+\end{minipage}\hfill}{}%
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\textwidth,height=5.6cm,xlabel={Fitness do episódio de teste},ylabel={Seeds de teste},
+  ybar interval,grid=major,grid style={gray!25},tick label style={font=\scriptsize},label style={font=\small},
+  ymin=0,xmin=-150,xmax=250,legend style={font=\scriptsize,at={(0.5,-0.32)},anchor=north}]
+\addplot[hist={bins=16,data min=-150,data max=250},fill=cMelhor!55,draw=cMelhor!80!black] table[y=fitness,col sep=comma] {\dados/seeds_#1.csv};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\caption{#2: #3}
+\end{figure}}
+
+\begin{document}
+\thispagestyle{ucl}
+
+\begin{center}
+    \textbf{ANEXO A --- DADOS DO CONTROLADOR POR MODO DE FUNCIONAMENTO}
+\end{center}
+
+\section*{A.1 Objetivo e protocolo}
+
+Este anexo reúne os resultados do controlador de seleção de torres em cada modo de funcionamento
+avaliado: rede de \textbf{topologia fixa} (7 entradas, 8 neurônios ocultos, 2 saídas, evoluída por
+algoritmo genético) e rede de \textbf{topologia dinâmica} (NEAT, em que a quantidade de neurônios e
+conexões é resultado da evolução), cada uma com e sem a \textbf{heurística} em camadas, além da
+heurística sozinha. Todos os dados foram gerados pelo próprio aplicativo (botão \emph{Gerar todos os
+testes}) e estão gravados na tabela \texttt{experimentos\_modos\_controlador}.
+
+\textbf{Protocolo.} Cada combinação com rede foi treinada em \textbf{5 execuções independentes de 1000
+gerações}, com os mesmos parâmetros de fábrica do treinamento (população de 100 indivíduos,
+12 episódios de 45\,s por avaliação, seeds de treino distintas por geração). O campeão de cada
+execução é escolhido \emph{apenas} pelo fitness de treino e avaliado uma única vez em
+\textbf{200 episódios de teste} (seeds $5\,000\,000$ a $5\,000\,199$), nunca vistos no treino. A
+heurística sozinha é avaliada nas mesmas 200 seeds, o que permite comparar os modos seed a seed. O
+fitness é o mesmo em todos os modos (abates somam pontos; escapes, invasões de torre e recusas de
+disparo são penalizados).
+
+\textbf{Correspondência entre os modos e as combinações.} No código, ``sem heurística'' e ``só a
+rede'' são a mesma configuração (modo \texttt{RedePura}: a heurística não filtra candidatas, não
+pontua e não impõe tempo mínimo de mira; os vetos de segurança de zona morta e de certeza mínima
+valem em qualquer modo, por serem requisito do sistema físico). Assim, os sete modos pedidos
+correspondem a cinco ensaios distintos (Tabela~\ref{tab:modos}); as Seções A.7 e A.8 reapresentam os
+dados dos ensaios que já constam nas Seções A.6 e A.4.
+
+\begin{table}[H]
+\centering
+\caption{Modos de funcionamento e ensaio que os representa.}
+\label{tab:modos}
+\small
+\begin{tabularx}{\textwidth}{@{}l l L@{}}
+\toprule
+Seção & Modo & Ensaio (chave no banco) \\
+\midrule
+A.3 & Rede fixa + heurística & \texttt{fixa\_heur} \\
+A.4 & Rede fixa sem heurística & \texttt{fixa\_pura} \\
+A.5 & Rede dinâmica + heurística & \texttt{din\_heur} \\
+A.6 & Rede dinâmica sem heurística & \texttt{din\_pura} \\
+A.7 & Só a rede dinâmica & \texttt{din\_pura} (mesmo ensaio de A.6) \\
+A.8 & Só a rede fixa & \texttt{fixa\_pura} (mesmo ensaio de A.4) \\
+A.9 & Só a heurística & \texttt{heur} (sem treino) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{A.2 Visão geral}
+
+A Tabela~\ref{tab:resumo} resume o desempenho de teste de cada modo e a Figura~\ref{fig:visao} mostra o
+fitness médio de teste de cada execução (pontos) e a média por combinação (barras, com desvio padrão
+entre execuções), com a heurística sozinha como linha de referência.
+
+\begin{table}[H]
+\centering
+\caption{Desempenho nas 200 seeds de teste. Média $\pm$ desvio padrão \emph{entre execuções}; IC95\% da
+média pela distribuição $t$ ($n=5$); diferença em relação à heurística sozinha; taxas médias de abate e de
+recusa de disparo; pico do fitness de treino e tempo médio por execução (min).}
+\label{tab:resumo}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l c l l r r r r r@{}}
+\toprule
+Modo & $n$ & Fitness de teste & IC95\% & Dif. & Abate & Recusa & Pico treino & Min. \\
+\midrule
+Rede fixa + heurística & 5 & 711,0 $\pm$ 46,4 & [653,3; 768,6] & -3,6 & 96,7\,\% & 0,0\,\% & 1837,2 & 38 \\
+Rede fixa sem heurística & 5 & 690,0 $\pm$ 46,8 & [631,9; 748,1] & -24,5 & 96,7\,\% & 0,0\,\% & 1935,9 & 34 \\
+Rede dinâmica + heurística & 5 & 704,8 $\pm$ 13,0 & [688,6; 721,0] & -9,7 & 96,7\,\% & 0,3\,\% & 1549,9 & 35 \\
+Rede dinâmica sem heurística & 5 & 727,1 $\pm$ 58,1 & [654,9; 799,3] & +12,6 & 96,9\,\% & 0,0\,\% & 1614,6 & 50 \\
+Só a rede dinâmica & 5 & 727,1 $\pm$ 58,1 & [654,9; 799,3] & +12,6 & 96,9\,\% & 0,0\,\% & 1614,6 & 50 \\
+Só a rede fixa & 5 & 690,0 $\pm$ 46,8 & [631,9; 748,1] & -24,5 & 96,7\,\% & 0,0\,\% & 1935,9 & 34 \\
+Só a heurística & --- & 714,5 ($\sigma$ por seed = 669,5) & --- & --- & 96,8\,\% & 0,0\,\% & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\textwidth,height=7cm,ybar,bar width=22pt,ylabel={Fitness médio de teste},
+  xtick={1,2,3,4,5},xticklabels={Só heurística,Fixa + heurística,Fixa sem heurística,Dinâmica + heurística,Dinâmica sem heurística},
+  x tick label style={font=\scriptsize,text width=2.2cm,align=center},xmin=0.4,xmax=5.6,ymin=0,grid=major,grid style={gray!25},
+  legend style={font=\scriptsize,at={(0.5,-0.28)},anchor=north,legend columns=3}]
+\addplot[fill=cMelhor!60,draw=cMelhor!80!black,error bars/.cd,y dir=both,y explicit] table[x=x,y=media,y error=dp,col sep=comma] {\dados/visao_medias.csv};
+\addplot[only marks,mark=*,mark size=1.6pt,black!75] table[x=x,y=y,col sep=comma] {\dados/visao_pontos.csv};
+\addplot[cHeur,dashed,thick,domain=0.4:5.6] {\fitnessHeuristica};
+\legend{Média das execuções (± dp),Execução individual,Só heurística}
+\end{axis}
+\end{tikzpicture}
+\caption{Fitness médio de teste por combinação.}
+\label{fig:visao}
+\end{figure}
+
+\clearpage
+\section*{A.3 Rede fixa + heurística}
+\graficosModo{fixa_heur}{Rede fixa 7-8-2 + heurística}{curva de treino (média das 5 execuções) e distribuição do fitness de teste por seed (média das execuções).}
+
+\section*{A.4 Rede fixa sem heurística}
+\graficosModo{fixa_pura}{Rede fixa 7-8-2 sem heurística}{curva de treino e distribuição do fitness de teste por seed.}
+
+\clearpage
+\section*{A.5 Rede dinâmica + heurística}
+\graficosModo{din_heur}{Rede dinâmica (NEAT) + heurística}{curva de treino e distribuição do fitness de teste por seed.}
+
+\section*{A.6 Rede dinâmica sem heurística}
+\graficosModo{din_pura}{Rede dinâmica (NEAT) sem heurística}{curva de treino e distribuição do fitness de teste por seed.}
+
+\clearpage
+\section*{A.7 Só a rede dinâmica}
+Mesmo ensaio da Seção A.6 (\texttt{din\_pura}): ``só a rede'' e ``sem heurística'' são a mesma configuração.
+\graficosModo{din_pura}{Só a rede dinâmica (NEAT)}{idêntico à Seção A.6.}
+
+\section*{A.8 Só a rede fixa}
+Mesmo ensaio da Seção A.4 (\texttt{fixa\_pura}).
+\graficosModo{fixa_pura}{Só a rede fixa 7-8-2}{idêntico à Seção A.4.}
+
+\clearpage
+\section*{A.9 Só a heurística}
+Sem treino: a heurística em camadas é determinística e avaliada nas mesmas 200 seeds de teste.
+\graficosModo{heur}{Só a heurística}{distribuição do fitness por seed de teste.}
+
+\end{document}
