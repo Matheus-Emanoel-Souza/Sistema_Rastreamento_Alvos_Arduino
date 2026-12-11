@@ -107,14 +107,25 @@ Cinco regiões, sem painel lateral interno:
 3. **Gráficos (LiveCharts2)** — abas *Fitness* (melhor, média da população, média móvel identificada como
    "transformação visual" e marcador do melhor resultado), *Resultado do episódio* (abatidos × escapados por
    geração) e *Distribuição* (histograma do melhor fitness). Eixos nomeados, legenda, tooltip, zoom no eixo X
-   (arrastar), botão **Restaurar zoom** e botão **Ampliar** (oculta simulação/rede). A linha liga os pontos
-   reais, sem suavização (`LineSmoothness = 0`); a série original é mantida ao lado da média móvel.
+   (arrastar ou Ctrl+roda) e botão **Restaurar zoom**. A linha liga os pontos reais, sem suavização
+   (`LineSmoothness = 0`); a série original é mantida ao lado da média móvel.
 4. **Resultados por geração** — tabela com cabeçalho fixo, **virtualização** de linhas e colunas,
    ordenação por qualquer coluna, filtro por número de geração, filtro "só recordes", destaque da linha do
    melhor resultado, formatação numérica padronizada e **exportação CSV** (valores brutos, linhas visíveis).
    Outras abas: *Último episódio* e *Log de execução*.
 5. **Histórico e comparação** — aba/botão que abre `EstatisticasAnaliseWindow` (não modal).
    A aba lembra de conferir se as condições dos experimentos são equivalentes antes de comparar.
+
+**Tela cheia e zoom (2026-12-10).** Os cards *Evolução por geração*, *Simulação 2D*, *Rede neural* e
+*Resultados* têm um botão **Expandir** que abre o card em tela cheia, ainda atualizando em tempo real.
+Para voltar, use **Esc** ou clique no mesmo botão. Esse botão substituiu o antigo *Ampliar*, que só
+ocultava a coluna da simulação e da rede. Com **Ctrl+roda do mouse** dá para dar zoom tanto no card
+normal quanto em tela cheia:
+- simulação e rede: o zoom é centrado no cursor, arrastar desloca a vista e duplo clique volta a 100 %;
+- abas de resultados: o texto e a tabela são ampliados;
+- gráficos: zoom no eixo X.
+
+Os cards de indicadores (KPIs) não têm o botão, porque são números curtos.
 
 Configuração do experimento: botão *Configurar experimento* (janela com categorias).
 Cenário de simulação: popup ancorado no botão *Cenário* (mesmos comandos de antes).
