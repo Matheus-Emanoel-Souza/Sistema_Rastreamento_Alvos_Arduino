@@ -1,0 +1,105 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\hyphenpenalty=10000 \exhyphenpenalty=10000 \emergencystretch=3em
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{xcolor}
+
+\usepackage{url}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\definecolor{azul}{HTML}{1B6CA8}
+
+
+\newcommand{\artigo}[4]{\vspace{0.6em}{\large\bfseries\color{azul}#1}\par\nopagebreak\textit{#2}\\[-0.2em]{\small #3}\\[0.2em]#4}
+
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Resumo dos artigos de embasamento}\\[0.4em]
+Projeto RadarTorres --- controlador híbrido (heurística + rede neural evoluída)
+\end{center}
+
+\artigo{Avaliação de ameaças e atribuição de armas (TEWA)}
+{Naeem, Masood, Hussain e Khan --- IJCSIS, 2009 (arXiv:0907.0067)}
+{Usado em: revisão de literatura (TEWA).}
+{Sistemas de defesa aérea precisam decidir \emph{qual} ameaça atacar e \emph{com qual} arma, mas os métodos
+comuns tratam um alvo por vez, de forma gulosa, e falham quando há vários alvos ao mesmo tempo. Os autores propõem
+um algoritmo em duas etapas: primeiro avaliam e ranqueiam as ameaças (proximidade, intenção, capacidade, tempo até o
+ativo defendido, com lógica \emph{fuzzy}); depois atribuem armas por uma variante do algoritmo de casamento estável,
+permitindo vários disparos por alvo. Os pesos dos parâmetros são configuráveis. A análise mostra soluções
+próximas do ótimo em vários cenários. Serve de base para pensar a seleção de torre como atribuição alvo--arma.}
+
+\artigo{TEWA para múltiplas ameaças aéreas}
+{Naeem et al. --- 2009 (arXiv:0906.5038)}
+{Usado em: revisão de literatura (múltiplos alvos simultâneos).}
+{Trata do mesmo problema do artigo anterior, agora com \emph{várias ameaças aéreas simultâneas}, em que o
+escalonamento dos recursos defensivos é o ponto crítico. Pelo título e pelo texto da mesma autoria, a solução também
+é dividida em dois estágios dinâmicos: avaliar o quão ameaçador é cada alvo e, depois, escalonar os recursos de defesa
+de forma ótima, em vez de decidir alvo a alvo. \textbf{Atenção:} o PDF desta pasta com este nome é uma cópia do artigo
+anterior (mesmo texto), então este resumo \emph{não} foi conferido contra o arXiv:0906.5038; convém substituir o arquivo
+pelo PDF correto.}
+
+\artigo{Aprendizado por reforço seguro via \emph{shielding}}
+{Alshiekh, Bloem, Ehlers, Könighofer, Niekum e Topcu --- 2017 (arXiv:1708.08611)}
+{Usado em: pós-filtro determinístico de disparo do controlador.}
+{Algoritmos de aprendizado por reforço maximizam recompensa, mas não garantem segurança durante o aprendizado nem
+na execução. Os autores propõem sintetizar, a partir de uma especificação em lógica temporal, um \emph{shield}: um
+sistema reativo que ou lista as ações seguras antes de o agente decidir, ou corrige a ação escolhida apenas quando
+ela violaria a especificação (interferência mínima). Mostram em que condições o escudo preserva a convergência do
+aprendiz e o testam em mundo em grade, carro autônomo, jogo Seaquest e tanque d'água. Fundamenta os vetos
+inegociáveis (zona morta, certeza mínima, tempo de mira) aplicados depois da rede.}
+
+\artigo{Deep Neuroevolution}
+{Such, Madhavan, Conti, Lehman, Stanley e Clune --- Uber AI Labs, 2017 (arXiv:1712.06567)}
+{Usado em: justificativa de treinar a rede por evolução, sem gradiente.}
+{Redes profundas costumam ser treinadas por retropropagação, e as estratégias evolutivas (ES) já rivalizavam com
+ela em RL, mas ainda eram uma forma de gradiente. O artigo mostra que um \emph{algoritmo genético simples}, sem
+gradiente e baseado em população, também treina redes com mais de quatro milhões de parâmetros e tem bom
+desempenho em Atari e locomoção humanoide. É mais rápido que DQN, A3C e ES (Atari em 4 h num desktop) e permite uma
+codificação compacta de até 10\,000 vezes. Combinado com \emph{novelty search}, resolve um problema em que
+os métodos guiados só por recompensa falham.}
+
+\artigo{Neuroevolução em redes profundas: tendências e desafios}
+{Galván e Mooney --- IEEE, 2020 (arXiv:2006.05415)}
+{Usado em: panorama geral da neuroevolução.}
+{Levantamento (\emph{survey}) sobre o uso de algoritmos evolutivos para configurar a arquitetura e treinar redes
+neurais profundas, processo chamado de neuroevolução. Os autores argumentam que a falta de uma revisão focada nos
+pontos fortes e fracos dessas técnicas fragmentava a área. Organizam os trabalhos existentes, avaliam o estado da
+arte e discutem limitações como o alto custo computacional da avaliação de cada indivíduo. Fecham apontando
+os principais problemas em aberto e direções promissoras de pesquisa. Dá o contexto para situar o NEAT dentro do
+campo.}
+
+\artigo{Mascaramento de ações inválidas em gradiente de política}
+{Huang e Ontañón --- 2020/2022 (arXiv:2006.14171)}
+{Usado em: heurística filtrando candidatas antes de a rede decidir.}
+{Em jogos com regras complexas, a política aprendida pode sortear ações inválidas (como andar contra uma parede).
+A prática usual é \emph{mascarar} essas ações e amostrar só entre as válidas, mas ninguém havia estudado o porquê de
+funcionar. O artigo dá a justificativa teórica: o gradiente com máscara continua sendo um gradiente de política
+válido. Mostra empiricamente que a máscara escala bem quando o espaço de ações inválidas cresce, enquanto
+penalizar ações inválidas não aprende nem a primeira recompensa. Também testa o que acontece ao retirar a máscara
+depois do treino. Embasa o filtro de candidatas por camadas.}
+
+\artigo{Conhecimento humano por mascaramento de ações em RL}
+{Stappert, Lutz, Goby e Neumann --- 2025 (arXiv:2504.02662)}
+{Usado em: heurística como conhecimento de especialista.}
+{Aprendizado por reforço em pesquisa operacional esbarra em falta de confiança dos gestores. A proposta é injetar
+o conhecimento humano, em geral guardado em heurísticas, por meio de máscara de ações: só ações que a heurística
+considera razoáveis ficam disponíveis. Em três problemas (pintura, gestão de carga de pico e estoque), isso trouxe
+ganhos grandes frente ao treino sem máscara e foi essencial quando certas ações só podem ser usadas poucas vezes.
+O alerta é que uma máscara \emph{restritiva demais} impede a política de achar ações melhores e reduz o
+desempenho. Sustenta o equilíbrio entre confiar na heurística e deixar a rede refinar.}
+
+\artigo{Decisão crítica combinando aprendizado de máquina e regras}
+{Aksjonov e Kyrki --- Aalto University, 2022 (arXiv:2201.12819)}
+{Usado em: arquitetura híbrida regras + aprendizado.}
+{Métodos de IA têm pouca transparência e métodos baseados em regras dominam sistemas críticos de segurança, mas
+perdem em equilibrar vários requisitos (segurança, conforto, eficiência). O artigo une os dois em dois controladores
+paralelos: o \emph{Safety} (regras) e o \emph{Learned} (rede neural), com uma lógica de comutação que prioriza o Safety
+sempre que o Learned violar a restrição de segurança; o Safety também participa do treino do Learned. O estudo de caso
+é um veículo autônomo cruzando um cruzamento sem sinal, validado em simulação com segurança, eficiência e conforto.
+É a arquitetura mais próxima da do \texttt{ControladorHibrido}.}
+
+\vspace{1em}
+{\small\textbf{Fora desta lista:} \texttt{Conceito\_UML} (material próprio sobre UML) e
+\texttt{COMPUTACAO\_Vitor\_Henrique\_Final.pdf} (trabalho de referência), por não serem artigos de embasamento.}
+\end{document}

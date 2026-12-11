@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Threading;
 using RadarTorres.App.Helpers;
 using RadarTorres.App.Models;
+using RadarTorres.App.NeuralEvolution;
 using RadarTorres.App.Repositories;
 using RadarTorres.App.Services;
 
@@ -34,6 +35,9 @@ public sealed class EstatisticasTreinamentoViewModel : ViewModelBase
     private readonly IInstantaneoComportamentoRepository _instantaneoRepository;
     private readonly IExperimentoHiperparametrosRepository _experimentoRepository;
     private readonly IExecutorExperimentosHiperparametros _executorExperimentos;
+    private readonly IExperimentoModoControladorRepository _modosRepository;
+    private readonly IExecutorModosControlador _executorModos;
+    private CancellationTokenSource? _ctsModos;
     private readonly ILoggingService _logger;
 
     private CancellationTokenSource? _ctsExperimentos;
@@ -59,6 +63,8 @@ public sealed class EstatisticasTreinamentoViewModel : ViewModelBase
     public RelayCommand ExecutarExperimentosCommand { get; }
     public RelayCommand PararExperimentosCommand { get; }
     public RelayCommand RefazerExperimentosCommand { get; }
+    public RelayCommand GerarEnsaioModosCommand { get; }
+    public RelayCommand PararEnsaioModosCommand { get; }
 
     public EstatisticasTreinamentoViewModel(
         IMarcoFitnessTreinamentoRepository marcoFitnessRepository,
@@ -66,6 +72,8 @@ public sealed class EstatisticasTreinamentoViewModel : ViewModelBase
         IInstantaneoComportamentoRepository instantaneoRepository,
         IExperimentoHiperparametrosRepository experimentoRepository,
         IExecutorExperimentosHiperparametros executorExperimentos,
+        IExperimentoModoControladorRepository modosRepository,
+        IExecutorModosControlador executorModos,
         ILoggingService logger)
     {
         _marcoFitnessRepository = marcoFitnessRepository;
@@ -73,12 +81,16 @@ public sealed class EstatisticasTreinamentoViewModel : ViewModelBase
         _instantaneoRepository = instantaneoRepository;
         _experimentoRepository = experimentoRepository;
         _executorExperimentos = executorExperimentos;
+        _modosRepository = modosRepository;
+        _executorModos = executorModos;
         _logger = logger;
 
         AtualizarCommand = new RelayCommand(Carregar);
         ExecutarExperimentosCommand = new RelayCommand(() => ExecutarExperimentos(refazer: false), () => !ExperimentosEmExecucao);
         RefazerExperimentosCommand = new RelayCommand(() => ExecutarExperimentos(refazer: true), () => !ExperimentosEmExecucao);
         PararExperimentosCommand = new RelayCommand(PararExperimentos, () => ExperimentosEmExecucao);
+        GerarEnsaioModosCommand = new RelayCommand(GerarEnsaioModos, () => !EnsaioModosEmExecucao);
+        PararEnsaioModosCommand = new RelayCommand(() => { _ctsModos?.Cancel(); StatusEnsaioModos = "Interrompendo após a execução atual..."; }, () => EnsaioModosEmExecucao);
 
         Carregar();
     }
@@ -118,6 +130,7 @@ public sealed class EstatisticasTreinamentoViewModel : ViewModelBase
         }
 
         CarregarComparativosDeHiperparametros();
+        CarregarEnsaioModos();
     }
 
     public bool TemInstantaneos => Instantaneos.Count > 0;
@@ -132,6 +145,85 @@ public sealed class EstatisticasTreinamentoViewModel : ViewModelBase
     public double FitnessMedioGeral => Marcos.Count > 0 ? Marcos.Average(m => m.FitnessMedioDoBloco) : 0;
 
     public double MelhorFitnessGeral => Marcos.Count > 0 ? Marcos.Max(m => m.MelhorFitnessDoBloco) : 0;
+
+    // ------------------------------------------------- Ensaio dos modos de funcionamento (Anexo A)
+
+    /// <summary>Resumo do último lote gravado: uma linha por um dos 7 modos do Anexo A.</summary>
+    public ObservableCollection<LinhaModoControlador> LinhasEnsaioModos { get; } = new();
+
+    private string? _statusEnsaioModos;
+    public string? StatusEnsaioModos
+    {
+        get => _statusEnsaioModos;
+        private set => SetProperty(ref _statusEnsaioModos, value);
+    }
+
+    private bool _ensaioModosEmExecucao;
+    public bool EnsaioModosEmExecucao
+    {
+        get => _ensaioModosEmExecucao;
+        private set
+        {
+            if (SetProperty(ref _ensaioModosEmExecucao, value)) RelayCommand.RaiseCanExecuteChangedForAll();
+        }
+    }
+
+    public string DescricaoEnsaioModos =>
+        $"{ExecutorModosControlador.ExecucoesPorModo} execuções × {ExecutorModosControlador.Geracoes} gerações por combinação com rede, " +
+        $"testadas em {ExecutorModosControlador.SeedsTeste} seeds reservadas. Cada execução é gravada na tabela experimentos_modos_controlador.";
+
+    private void GerarEnsaioModos()
+    {
+        if (EnsaioModosEmExecucao) return;
+
+        MessageBoxResult resposta = MessageBox.Show(
+            "Treina 4 combinações de rede (fixa/dinâmica × com/sem heurística), " +
+            $"{ExecutorModosControlador.ExecucoesPorModo} execuções de {ExecutorModosControlador.Geracoes} gerações cada, " +
+            "e avalia também a heurística sozinha. Pode levar de 30 a 60 minutos e usa todos os núcleos do processador.\n\nContinuar?",
+            "Gerar ensaio dos modos do controlador",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (resposta != MessageBoxResult.Yes) return;
+
+        EnsaioModosEmExecucao = true;
+        StatusEnsaioModos = "Preparando o ensaio...";
+        _ctsModos = new CancellationTokenSource();
+        CancellationToken token = _ctsModos.Token;
+
+        _ = _executorModos
+            .ExecutarAsync(
+                mensagem => RunOnUi(() => StatusEnsaioModos = mensagem),
+                () => RunOnUi(CarregarEnsaioModos),
+                token)
+            .ContinueWith(_ => RunOnUi(() =>
+            {
+                EnsaioModosEmExecucao = false;
+                CarregarEnsaioModos();
+            }), TaskScheduler.Default);
+    }
+
+    /// <summary>Monta a tabela dos 7 modos a partir do lote mais recente gravado no banco.</summary>
+    private void CarregarEnsaioModos()
+    {
+        try
+        {
+            IReadOnlyList<ExperimentoModoControlador> todas = _modosRepository.ObterTodos();
+            LinhasEnsaioModos.Clear();
+            if (todas.Count == 0) return;
+
+            string lote = todas[^1].Lote;
+            var doLote = todas.Where(e => e.Lote == lote).ToList();
+            foreach (ModoDeFuncionamento modo in ExperimentoModosControlador.Modos)
+            {
+                var runs = doLote.Where(e => e.ModoChave == modo.ChaveExecucao).ToList();
+                LinhasEnsaioModos.Add(LinhaModoControlador.De(modo, runs, lote));
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"Não foi possível carregar o ensaio dos modos do controlador: {ex.Message}");
+        }
+    }
 
     // ------------------------------------------------- Análise experimental de hiperparâmetros
 
@@ -452,5 +544,36 @@ public sealed class EstatisticasTreinamentoViewModel : ViewModelBase
         }
 
         dispatcher.Invoke(action);
+    }
+}
+
+/// <summary>Uma linha da tabela do ensaio de modos (um dos 7 modos do Anexo A), já formatada para exibição.</summary>
+public sealed class LinhaModoControlador
+{
+    public string Modo { get; init; } = "";
+    public string Execucoes { get; init; } = "—";
+    public string FitnessTeste { get; init; } = "—";
+    public string TaxaAbate { get; init; } = "—";
+    public string PicoTreino { get; init; } = "—";
+    public string Lote { get; init; } = "";
+
+    internal static LinhaModoControlador De(ModoDeFuncionamento modo, IReadOnlyList<ExperimentoModoControlador> runs, string lote)
+    {
+        if (runs.Count == 0) return new LinhaModoControlador { Modo = modo.Rotulo, Lote = lote };
+
+        double media = runs.Average(r => r.FitnessTesteMedio);
+        double dp = runs.Count > 1
+            ? Math.Sqrt(runs.Sum(r => Math.Pow(r.FitnessTesteMedio - media, 2)) / (runs.Count - 1))
+            : 0;
+        bool treina = runs.Any(r => r.UsaRede);
+        return new LinhaModoControlador
+        {
+            Modo = modo.Rotulo,
+            Lote = lote,
+            Execucoes = treina ? runs.Count.ToString() : "—",
+            FitnessTeste = treina ? $"{media:0.0} ± {dp:0.0}" : $"{media:0.0}",
+            TaxaAbate = $"{runs.Average(r => r.TaxaAbate):P1}",
+            PicoTreino = treina ? $"{runs.Average(r => r.FitnessPicoTreino):0.0}" : "—"
+        };
     }
 }
