@@ -117,7 +117,10 @@ public sealed class SqliteEspelhoSistemaRepository : IEspelhoSistemaRepository
         bool temAcoes = SqliteSchema.TableExists(connection, "TABACA");
         bool temClassificacoes = SqliteSchema.TableExists(connection, "TABCLA");
         bool temExecucoes = SqliteSchema.TableExists(connection, "TABEXE");
-        bool temHistorico = SqliteSchema.TableExists(connection, "TABHTG");
+        // Coluna, não só tabela: num banco anterior à migração, TABHTG existe SEM EXECUCAO_ID até a
+        // tela de treinamento abrir o histórico (que migra) — e o espelho roda antes disso.
+        bool temHistorico = SqliteSchema.TableExists(connection, "TABHTG")
+            && SqliteSchema.ColumnExists(connection, "TABHTG", "EXECUCAO_ID");
 
         // Instante do espelho anterior: delimita as colunas "no intervalo". Na primeira captura
         // não há anterior, e o COALESCE com o início dos tempos faz a primeira linha contabilizar

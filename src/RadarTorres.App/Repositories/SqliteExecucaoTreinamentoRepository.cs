@@ -96,7 +96,10 @@ public sealed class SqliteExecucaoTreinamentoRepository : IExecucaoTreinamentoRe
         // O histórico por geração é a única fonte do "último sinal de vida" de uma execução
         // derrubada, mas num banco onde a tela de treinamento nunca foi aberta a tabela ainda não
         // existe — aí o fechamento se limita ao que TABEXE já sabe.
-        bool temHistorico = SqliteSchema.TableExists(connection, "TABHTG");
+        // Também exige a coluna EXECUCAO_ID: num banco anterior à migração ela só é criada quando o
+        // repositório do histórico é usado pela primeira vez, e este fechamento roda na abertura.
+        bool temHistorico = SqliteSchema.TableExists(connection, "TABHTG")
+            && SqliteSchema.ColumnExists(connection, "TABHTG", "EXECUCAO_ID");
 
         using SqliteCommand update = connection.CreateCommand();
         // DH_FIM recebe o último sinal de vida conhecido daquela execução (a geração mais recente
