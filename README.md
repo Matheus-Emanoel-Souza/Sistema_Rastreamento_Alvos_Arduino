@@ -208,7 +208,10 @@ Ou abra `RadarTorres.sln` (na raiz do projeto) no Visual Studio 2022+ e pression
 
 Ou, a partir da raiz do repositório, rode `build.bat` — compila a solução inteira (`dotnet restore`
 + `dotnet build -c Release`) com um único comando, sem precisar entrar na pasta do projeto, e já
-abre o aplicativo em seguida (chama `run.bat` automaticamente ao final).
+abre o aplicativo em seguida (chama `run.bat` automaticamente ao final). Antes de compilar, fecha as
+cópias do app abertas a partir do `bin\Release` (elas travam o `.exe` e fariam o build falhar). O
+`run.bat` sozinho recompila automaticamente quando o código-fonte está mais novo que o executável e
+não abre uma segunda cópia se o app já estiver aberto.
 
 ### 💡 Dicas — rodar sem ser administrador do computador
 
@@ -435,8 +438,8 @@ Sistema_Rastreamento_Alvos_Arduino/
 ├── README.md                          (este arquivo)
 ├── LICENSE
 ├── RadarTorres.sln
-├── build.bat                          (compila a solução em Release e já abre o app — chama run.bat)
-├── run.bat                            (abre o RadarTorres.App.exe já compilado em Release)
+├── build.bat                          (fecha cópias abertas, compila em Release e abre o app)
+├── run.bat                            (abre o app em Release; recompila antes se o código mudou)
 ├── instalar.bat                       (atalho para build\publish.ps1 — gera dist\Setup.exe)
 ├── Arduino/
 │   └── ArduinoSimulation.ino          (firmware de teste, sem sensores reais)

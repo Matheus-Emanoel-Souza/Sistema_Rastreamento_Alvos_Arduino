@@ -40,6 +40,16 @@ if errorlevel 1 (
     goto :fim
 )
 
+REM Um RadarTorres aberto a partir do bin\Release trava o .exe/.dll e o
+REM build falha com MSB3027 ("arquivo em uso por outro processo") --
+REM pior: o run.bat abriria o executavel ANTIGO. Fecha essas copias
+REM antes de compilar: primeiro pedindo para fechar a janela e, se
+REM nao fecharem em 10 s (ex.: dialogo aberto), encerrando o processo.
+REM So mexe em copias DESTE executavel (nao no app instalado nem no
+REM build Debug).
+set "EXE=%~dp0src\RadarTorres.App\bin\Release\net9.0-windows\RadarTorres.App.exe"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$p = @(Get-Process -Name RadarTorres.App -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $env:EXE }); if ($p.Count -eq 0) { exit 0 }; Write-Host ('==> Fechando ' + $p.Count + ' copia(s) aberta(s) do RadarTorres para liberar o executavel...'); $p | ForEach-Object { [void]$_.CloseMainWindow() }; $p | ForEach-Object { if (-not $_.WaitForExit(10000)) { Stop-Process -Id $_.Id -Force } }; exit 0"
+
 set "RESTORE_LOG=%LOGDIR%\restore.log"
 set "BUILD_LOG=%LOGDIR%\build.log"
 
@@ -70,7 +80,7 @@ type "%BUILD_LOG%"
 echo ----------------------------------------------------------------------
 echo.
 echo ==^> Abrindo o aplicativo...
-call "%~dp0run.bat"
+call "%~dp0run.bat" --sem-verificar
 exit /b 0
 
 :fim
