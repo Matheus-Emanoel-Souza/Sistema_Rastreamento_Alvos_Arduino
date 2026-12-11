@@ -128,6 +128,34 @@ public sealed class PersistenciaEspelhoSistemaTests : IDisposable
         Assert.Equal("legada", antigo.ExecucaoId);
     }
 
+    /// <summary>
+    /// Regressão do "SQLite Error 1: no such column: h.EXECUCAO_ID": com TABHTG no esquema legado
+    /// (antes de o histórico migrar), o espelho e o fechamento de execuções pendentes não podem
+    /// referenciar a coluna que ainda não existe.
+    /// </summary>
+    [Fact]
+    public void HistoricoLegadoSemExecucaoId_EspelhoEFechamentoNaoQuebram()
+    {
+        var execucoes = new SqliteExecucaoTreinamentoRepository();
+        execucoes.Abrir(NovaExecucao("exec-aberta"));
+
+        using (SqliteConnection connection = SqliteConnectionFactory.OpenConnection())
+        {
+            using SqliteCommand criar = connection.CreateCommand();
+            criar.CommandText =
+                "CREATE TABLE TABHTG (ID INTEGER PRIMARY KEY AUTOINCREMENT, GERACAO INTEGER NOT NULL, " +
+                "MELHOR_FITNESS REAL NOT NULL, FITNESS_MEDIO REAL NOT NULL, ALVOS_ABATIDOS INTEGER NOT NULL, " +
+                "ALVOS_ESCAPADOS INTEGER NOT NULL, DH_REGISTRO TEXT NOT NULL)";
+            criar.ExecuteNonQuery();
+        }
+
+        EspelhoSistema espelho = new SqliteEspelhoSistemaRepository().Capturar();
+        Assert.Equal("exec-aberta", espelho.ExecucaoId);
+        Assert.Null(espelho.GeracaoAtual);
+
+        Assert.Equal(1, execucoes.FecharPendentesDeExecucaoAnterior());
+    }
+
     // ------------------------------------------------------------------ TABESP
 
     [Fact]
