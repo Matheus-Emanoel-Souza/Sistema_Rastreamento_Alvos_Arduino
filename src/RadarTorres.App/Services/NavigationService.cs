@@ -42,6 +42,7 @@ public sealed class NavigationService : INavigationService
             [MenuItem.ConfiguracoesArduino] = () => _serviceProvider.GetRequiredService<ArduinoSettingsView>(),
             [MenuItem.Configuracoes] = () => _serviceProvider.GetRequiredService<ConfiguracoesView>(),
             [MenuItem.TreinamentoControlador] = () => _serviceProvider.GetRequiredService<TreinamentoControladorView>(),
+            [MenuItem.Simulacao] = () => _serviceProvider.GetRequiredService<SimulacaoView>(),
             [MenuItem.EstatisticasTreinamento] = () => _serviceProvider.GetRequiredService<EstatisticasTreinamentoView>(),
             [MenuItem.Dashboards] = () => _serviceProvider.GetRequiredService<DashboardsView>(),
         };

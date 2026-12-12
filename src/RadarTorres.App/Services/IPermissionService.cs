@@ -30,6 +30,9 @@ public enum MenuItem
     /// <summary>Tela "Treinamento do Controlador" — neuroevolução do controlador híbrido heurística+rede neural (ver TreinamentoControladorView).</summary>
     TreinamentoControlador,
 
+    /// <summary>Tela "Simulação" — só a simulação 2D e a rede NEAT do controlador, com os mesmos comandos de treino/cenários de TreinamentoControlador (ver SimulacaoView).</summary>
+    Simulacao,
+
     /// <summary>Tela "Estatísticas de Treinamento" — exclusiva do Administrador: evolução do fitness médio a cada 500 gerações (ver EstatisticasTreinamentoView).</summary>
     EstatisticasTreinamento,
 

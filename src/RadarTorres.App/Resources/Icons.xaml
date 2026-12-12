@@ -78,6 +78,12 @@
         <PathGeometry Figures="M7,6 L11,11 M7,18 L11,13 M15,11 L18,8 M15,13 L18,16"/>
     </GeometryGroup>
 
+    <!-- Tela "Simulação": monitor com um "play" — assistir a simulação, distinto da rede do treinamento. -->
+    <GeometryGroup x:Key="Icon.Simulacao">
+        <RectangleGeometry Rect="3,4,18,13" RadiusX="1.5" RadiusY="1.5"/>
+        <PathGeometry Figures="M10,8 L15,10.5 L10,13 Z M8,21 L16,21 M12,17 L12,21"/>
+    </GeometryGroup>
+
     <!-- Gráfico de barras ascendentes — distinto do Icon.Desempenho (linha+pontos) para não
          confundir "desempenho operacional em tempo real" com "estatísticas históricas". -->
     <GeometryGroup x:Key="Icon.EstatisticasTreinamento">

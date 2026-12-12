@@ -23,11 +23,8 @@ public partial class TreinamentoControladorView : UserControl
     private readonly Func<EstatisticasAnaliseWindow> _criarJanelaEstatisticas;
     private EstatisticasAnaliseWindow? _janelaEstatisticasAberta;
 
-    /// <summary>Lê o ângulo do farol decorativo (ver XAML) e mostra em texto, junto da contagem
-    /// de alvos — só leitura visual da mesma animação já existente, nenhum estado novo de
-    /// domínio. Intervalo igual ao da prévia do treinamento (50 ms) para acompanhar o movimento
-    /// sem sobrecarregar a UI com atualizações a cada frame da Storyboard.</summary>
-    private readonly DispatcherTimer _timerAnguloSensor = new() { Interval = TimeSpan.FromMilliseconds(50) };
+    // O ângulo do farol exibido no cabeçalho da "Simulação 2D" agora vem do próprio controle
+    // compartilhado (SimulacaoMundo2DControl.AnguloSensorTexto, ligado por ElementName no XAML).
 
     public TreinamentoControladorView(TreinamentoControladorViewModel viewModel, Func<EstatisticasAnaliseWindow> criarJanelaEstatisticas)
     {
@@ -36,11 +33,6 @@ public partial class TreinamentoControladorView : UserControl
         _viewModel = viewModel;
         _criarJanelaEstatisticas = criarJanelaEstatisticas;
         DataContext = _viewModel;
-
-        Unloaded += (_, _) => _timerAnguloSensor.Stop();
-
-        _timerAnguloSensor.Tick += (_, _) => AnguloSensorTexto.Text = $"{Math.Abs(FarolRotacao.Angle):0.0}°";
-        _timerAnguloSensor.Start();
     }
 
     /// <summary>Abre a janela modal de cadastro do cenário personalizado, centralizada sobre a

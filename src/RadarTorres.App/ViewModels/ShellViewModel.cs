@@ -236,6 +236,7 @@ public sealed class ShellViewModel : ViewModelBase, IDisposable
         (MenuItem.ConfiguracoesArduino, "Sidebar.ConfiguracoesArduino", "Icon.ConfiguracoesArduino", null),
         (MenuItem.Usuarios, "Sidebar.Usuarios", "Icon.Usuarios", "Sidebar.Group.Administracao"),
         (MenuItem.TreinamentoControlador, "Sidebar.TreinamentoControlador", "Icon.TreinamentoControlador", null),
+        (MenuItem.Simulacao, "Sidebar.Simulacao", "Icon.Simulacao", null),
         // MenuItem.EstatisticasTreinamento saiu do menu lateral: agora é o botão "Estatísticas e
         // Análises" dentro da tela "Treinamento do Controlador", que abre a MESMA View (ver
         // TreinamentoControladorView.BotaoEstatisticasEAnalises_Click), num painel modal com

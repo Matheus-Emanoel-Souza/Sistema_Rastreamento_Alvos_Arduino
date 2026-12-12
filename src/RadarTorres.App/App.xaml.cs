@@ -327,8 +327,12 @@ public partial class App : Application
         // Tela "Treinamento do Controlador": laço de neuroevolução roda em segundo plano
         // enquanto a view existir (ver TreinamentoControladorViewModel) — mesmo padrão de view
         // "singleton" (AddScoped com escopo único) que as demais telas do menu.
-        services.AddTransient<TreinamentoControladorViewModel>();
+        // A ViewModel é Scoped (não Transient) porque a tela "Simulação" (SimulacaoView) mostra a
+        // MESMA execução: as duas views recebem a mesma instância, então treino/cenário iniciado
+        // numa aparece na outra, e nunca há dois laços de treinamento concorrentes.
+        services.AddScoped<TreinamentoControladorViewModel>();
         services.AddScoped<TreinamentoControladorView>();
+        services.AddScoped<SimulacaoView>();
 
         // Tela "Estatísticas de Treinamento": só leitura de marcos já persistidos — recarrega do
         // banco a cada navegação (RelayCommand "Atualizar"), sem laço de fundo para preservar.

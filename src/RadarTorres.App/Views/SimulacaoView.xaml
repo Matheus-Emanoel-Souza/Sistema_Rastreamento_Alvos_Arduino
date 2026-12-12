@@ -1,0 +1,280 @@
+<UserControl x:Class="RadarTorres.App.Views.SimulacaoView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RadarTorres.App.Views"
+             xmlns:conv="clr-namespace:RadarTorres.App.Converters"
+             Background="{DynamicResource Bg.Window}"
+             Foreground="{DynamicResource Text.Primary}"
+             FontFamily="{DynamicResource Font.Body}">
+    <!--
+        Tela "Simulação": versão enxuta de "Treinamento do Controlador" focada em ASSISTIR — só a
+        simulação 2D e a rede neural NEAT, cada uma num painel que pode ser minimizado,
+        maximizado (ocupa a área toda) ou aberto em tela cheia.
+        Reaproveita a MESMA TreinamentoControladorViewModel (registrada como Scoped no App) e os
+        mesmos controles de desenho (SimulacaoMundo2DControl/RedeNeuralDiagramaControl): treinar
+        aqui ou na outra tela é a mesma execução, e ambas mostram o mesmo estado em tempo real.
+        Comandos disponíveis: Executar/Pausar/Continuar/Cancelar treinamento, Rodar 1 episódio,
+        Configurar experimento e execução de cenários (catálogo ou personalizado).
+    -->
+    <UserControl.Resources>
+        <conv:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
+        <Style TargetType="Button" BasedOn="{StaticResource Botao.Secundario}"/>
+        <Style x:Key="Card" TargetType="Border" BasedOn="{StaticResource Card.Superficie}"/>
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="InfoMono" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontFamily" Value="{DynamicResource Font.Mono}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- ============================== CABEÇALHO E COMANDOS DE TREINAMENTO ============================== -->
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Simulação" FontSize="20" FontWeight="SemiBold"
+                           Foreground="{DynamicResource Text.Primary}" VerticalAlignment="Center"/>
+                <Border Style="{StaticResource Selo}" Margin="12,0,0,0" VerticalAlignment="Center"
+                        ToolTip="Código curto da sessão de treinamento (a mesma da tela 'Treinamento do Controlador').">
+                    <TextBlock FontFamily="{DynamicResource Font.Mono}" FontSize="11" Foreground="{DynamicResource Text.Secondary}">
+                        <Run Text="Sessão #"/><Run Text="{Binding CodigoSessaoTexto, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource Text.Primary}"/>
+                    </TextBlock>
+                </Border>
+                <!-- Estado: ícone + texto (nunca só cor). -->
+                <Border Style="{StaticResource Selo}" Margin="8,0,0,0" VerticalAlignment="Center" BorderBrush="{Binding EstadoCor}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Foreground="{Binding EstadoCor}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Icone}">
+                                    <Setter Property="Text" Value="&#xE73E;"/>
+                                    <Setter Property="Margin" Value="0,0,6,0"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding EstadoTexto}" Value="TREINANDO"><Setter Property="Text" Value="&#xE768;"/></DataTrigger>
+                                        <DataTrigger Binding="{Binding EstadoTexto}" Value="PAUSADO"><Setter Property="Text" Value="&#xE769;"/></DataTrigger>
+                                        <DataTrigger Binding="{Binding EstadoTexto}" Value="PARADO"><Setter Property="Text" Value="&#xE71A;"/></DataTrigger>
+                                        <DataTrigger Binding="{Binding EstadoTexto}" Value="FALHOU"><Setter Property="Text" Value="&#xE783;"/></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding EstadoTexto}" FontWeight="Bold" FontSize="11" VerticalAlignment="Center"
+                                   FontFamily="{DynamicResource Font.Mono}" Foreground="{Binding EstadoCor}"/>
+                    </StackPanel>
+                </Border>
+                <TextBlock Style="{StaticResource InfoMono}" Margin="14,0,0,0">
+                    <Run Text="Geração "/><Run Text="{Binding GeracaoAtual, StringFormat=\{0:N0\}, Mode=OneWay}" Foreground="{DynamicResource Text.Primary}"/>
+                    <Run Text="  ·  Melhor fitness "/><Run Text="{Binding MelhorFitness, StringFormat=\{0:0.0\}, Mode=OneWay}" Foreground="{DynamicResource Text.Primary}"/>
+                    <Run Text="  ·  Melhor da execução "/><Run Text="{Binding MelhorFitnessDaSessao, StringFormat=\{0:0.0\}, Mode=OneWay}" Foreground="#22C55E"/>
+                </TextBlock>
+            </StackPanel>
+
+            <!-- Treinamento: mesmos comandos (e CanExecute) da tela "Treinamento do Controlador". -->
+            <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="16,0,0,0">
+                <Button Style="{StaticResource Botao.Primario}" Command="{Binding IniciarCommand}"
+                        ToolTip="Inicia um novo treinamento com os parâmetros de 'Configurar experimento'.">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icone}" Text="&#xE768;"/><TextBlock Text="Treinar"/></StackPanel>
+                </Button>
+                <Button Command="{Binding PausarCommand}" ToolTip="Pausa o treinamento sem perder o estado.">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icone}" Text="&#xE769;"/><TextBlock Text="Pausar"/></StackPanel>
+                </Button>
+                <Button Command="{Binding ContinuarCommand}" ToolTip="Retoma o treinamento pausado.">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icone}" Text="&#xE102;"/><TextBlock Text="Continuar"/></StackPanel>
+                </Button>
+                <Button Style="{StaticResource Botao.Perigo}" Command="{Binding PararCommand}"
+                        ToolTip="Cancela a execução em andamento (o histórico já gravado é preservado).">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icone}" Text="&#xE71A;"/><TextBlock Text="Cancelar"/></StackPanel>
+                </Button>
+                <Rectangle Width="1" Height="24" Margin="4,0,12,0" Fill="{DynamicResource Border.Card}"/>
+                <Button Command="{Binding RodarEpisodioUnicoCommand}" ToolTip="Roda um único episódio com o melhor genoma atual, sem evoluir.">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icone}" Text="&#xE7C1;"/><TextBlock Text="Rodar 1 episódio"/></StackPanel>
+                </Button>
+                <Button Click="BotaoConfigurarExperimento_Click" Margin="0"
+                        ToolTip="Parâmetros do experimento (valem a partir do próximo Treinar).">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icone}" Text="&#xE713;"/><TextBlock Text="Configurar experimento"/></StackPanel>
+                </Button>
+            </WrapPanel>
+        </Grid>
+
+        <!-- ============================== CENÁRIOS ============================== -->
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="CENÁRIO" Style="{StaticResource Card.Titulo}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                <ComboBox Grid.Column="1" Width="260" VerticalAlignment="Center"
+                          ItemsSource="{Binding CenariosDisponiveis}" DisplayMemberPath="Nome"
+                          SelectedItem="{Binding CenarioOpcaoSelecionada}"/>
+                <TextBlock Grid.Column="2" Margin="12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Text="{Binding CenarioOpcaoSelecionada.Descricao}" ToolTip="{Binding CenarioOpcaoSelecionada.Descricao}"
+                           Style="{StaticResource Kpi.Detalhe}" FontStyle="Italic"/>
+                <StackPanel Grid.Column="3" Orientation="Horizontal">
+                    <Button Style="{StaticResource Botao.Primario}" Command="{Binding SimularCenarioCommand}"
+                            ToolTip="Simula o caso selecionado com o melhor genoma atual, sem treinar.">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icone}" Text="&#xE768;"/><TextBlock Text="Executar cenário"/></StackPanel>
+                    </Button>
+                    <Button Click="BotaoCenarioPersonalizado_Click" Margin="0"
+                            ToolTip="Cadastra torres e alvos de um cenário personalizado.">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icone}" Text="&#xE70F;"/><TextBlock Text="Personalizado..."/></StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Progresso e mensagem de status. -->
+        <Grid Grid.Row="2" Margin="0,0,0,10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <ProgressBar Grid.Row="0" Height="4" Minimum="0" Maximum="1" Value="{Binding ProgressoFracao, Mode=OneWay}"
+                         Foreground="{DynamicResource Accent.Fill}" Background="{DynamicResource Border.Card}" BorderThickness="0">
+                <ProgressBar.Style>
+                    <Style TargetType="ProgressBar">
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding EmExecucao}" Value="True"/>
+                                    <Condition Binding="{Binding TemMeta}" Value="False"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="IsIndeterminate" Value="True"/>
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ProgressBar.Style>
+            </ProgressBar>
+            <TextBlock Grid.Row="1" Margin="0,5,0,0" FontSize="12" TextWrapping="Wrap"
+                       Text="{Binding StatusMensagem}"
+                       Visibility="{Binding StatusMensagem, Converter={StaticResource NullToVisibilityConverter}}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding StatusSucesso}" Value="True"><Setter Property="Foreground" Value="#22C55E"/></DataTrigger>
+                            <DataTrigger Binding="{Binding StatusSucesso}" Value="False"><Setter Property="Foreground" Value="#F87171"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+
+        <!-- ============================== PAINÉIS: SIMULAÇÃO 2D | REDE NEURAL ============================== -->
+        <Grid Grid.Row="3">
+            <Grid x:Name="AreaPaineis">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="ColunaSimulacao" Width="1*" MinWidth="240"/>
+                    <ColumnDefinition x:Name="ColunaDivisor" Width="8"/>
+                    <ColumnDefinition x:Name="ColunaRede" Width="1*" MinWidth="240"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- SIMULAÇÃO 2D -->
+                <Border x:Name="CardSimulacao" Grid.Column="0" Style="{StaticResource Card}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Grid.Row="0" Margin="0,0,0,6" LastChildFill="False">
+                            <TextBlock DockPanel.Dock="Left" Text="SIMULAÇÃO 2D" Style="{StaticResource CardTitle}"/>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource InfoMono}" Margin="0,0,8,0">
+                                    <Run Text="Alvos: "/><Run Text="{Binding AlvosVisuais.Count, Mode=OneWay}"/>
+                                    <Run Text="  |  Ângulo: "/><Run Text="{Binding AnguloSensorTexto, ElementName=Mundo2D, Mode=OneWay}"/>
+                                </TextBlock>
+                                <Button Style="{StaticResource Botao.Icone}" Click="BotaoMinimizar_Click" Tag="Simulacao" ToolTip="Minimizar">
+                                    <TextBlock Style="{StaticResource Icone}" Margin="0" Text="&#xE921;"/>
+                                </Button>
+                                <Button x:Name="BotaoMaximizarSimulacao" Style="{StaticResource Botao.Icone}" Click="BotaoMaximizar_Click" Tag="Simulacao" ToolTip="Maximizar">
+                                    <TextBlock Style="{StaticResource Icone}" Margin="0" Text="&#xE922;"/>
+                                </Button>
+                                <Button Style="{StaticResource Botao.Icone}" Click="BotaoTelaCheia_Click" Tag="CardSimulacao"
+                                        ToolTip="Expandir em tela cheia (Esc ou clique de novo para voltar)">
+                                    <TextBlock Style="{StaticResource Icone}" Margin="0" Text="&#xE740;"/>
+                                </Button>
+                            </StackPanel>
+                        </DockPanel>
+                        <local:SimulacaoMundo2DControl x:Name="Mundo2D" Grid.Row="1"/>
+                    </Grid>
+                </Border>
+
+                <GridSplitter x:Name="Divisor" Grid.Column="1" Width="8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                              Background="Transparent" ResizeBehavior="PreviousAndNext" Cursor="SizeWE"
+                              ToolTip="Arraste para redimensionar os painéis"/>
+
+                <!-- REDE NEURAL NEAT -->
+                <Border x:Name="CardRede" Grid.Column="2" Style="{StaticResource Card}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Grid.Row="0" Margin="0,0,0,6" LastChildFill="False">
+                            <TextBlock DockPanel.Dock="Left" Text="REDE NEURAL DO CONTROLADOR (NEAT)" Style="{StaticResource CardTitle}"/>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource InfoMono}" Margin="0,0,8,0"
+                                           ToolTip="Topologia do genoma campeão — resultado da evolução do NEAT.">
+                                    <Run Text="Nós: "/><Run Text="{Binding NosDoCampeao, Mode=OneWay}"/>
+                                    <Run Text=" | Conexões: "/><Run Text="{Binding ComplexidadeMelhor, StringFormat={}{0:0}, Mode=OneWay}"/>
+                                    <Run Text=" | Ocultos: "/><Run Text="{Binding OcultosDoCampeao, Mode=OneWay}"/>
+                                </TextBlock>
+                                <Button Style="{StaticResource Botao.Icone}" Click="BotaoMinimizar_Click" Tag="Rede" ToolTip="Minimizar">
+                                    <TextBlock Style="{StaticResource Icone}" Margin="0" Text="&#xE921;"/>
+                                </Button>
+                                <Button x:Name="BotaoMaximizarRede" Style="{StaticResource Botao.Icone}" Click="BotaoMaximizar_Click" Tag="Rede" ToolTip="Maximizar">
+                                    <TextBlock Style="{StaticResource Icone}" Margin="0" Text="&#xE922;"/>
+                                </Button>
+                                <Button Style="{StaticResource Botao.Icone}" Click="BotaoTelaCheia_Click" Tag="CardRede"
+                                        ToolTip="Expandir em tela cheia (Esc ou clique de novo para voltar)">
+                                    <TextBlock Style="{StaticResource Icone}" Margin="0" Text="&#xE740;"/>
+                                </Button>
+                            </StackPanel>
+                        </DockPanel>
+                        <local:RedeNeuralDiagramaControl Grid.Row="1"/>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Os dois painéis minimizados: aviso no lugar da área vazia. -->
+            <TextBlock x:Name="AvisoTodosMinimizados" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{DynamicResource Text.Muted}" FontSize="12"
+                       Text="Os dois painéis estão minimizados — use a barra abaixo para restaurá-los."/>
+        </Grid>
+
+        <!-- Barra de painéis minimizados (como a barra de tarefas): um botão por painel. -->
+        <Border x:Name="BarraMinimizados" Grid.Row="4" Visibility="Collapsed" Margin="0,8,0,0" Style="{StaticResource Card}" Padding="10,6">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="MINIMIZADOS" Style="{StaticResource Card.Titulo}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                <Button x:Name="ChipSimulacao" Click="BotaoRestaurarPainel_Click" Tag="Simulacao" Visibility="Collapsed"
+                        ToolTip="Restaurar o painel da simulação 2D">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icone}" Text="&#xE923;"/><TextBlock Text="Simulação 2D"/></StackPanel>
+                </Button>
+                <Button x:Name="ChipRede" Click="BotaoRestaurarPainel_Click" Tag="Rede" Visibility="Collapsed"
+                        ToolTip="Restaurar o painel da rede neural">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icone}" Text="&#xE923;"/><TextBlock Text="Rede neural (NEAT)"/></StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>
