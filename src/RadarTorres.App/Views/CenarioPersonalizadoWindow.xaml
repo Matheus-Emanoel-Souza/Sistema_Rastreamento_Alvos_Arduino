@@ -100,7 +100,7 @@
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button Content="+ Adicionar alvo" Command="{Binding AdicionarSpawnPersonalizadoCommand}"/>
             <Button Content="Cancelar" Click="BotaoCancelar_Click"/>
-            <Button Content="Iniciar cenário" Background="{DynamicResource Accent.Fill}" Foreground="White"
+            <Button x:Name="BotaoIniciar" Content="Iniciar cenário" Background="{DynamicResource Accent.Fill}" Foreground="White"
                     Command="{Binding SimularCenarioPersonalizadoCommand}"/>
         </StackPanel>
     </Grid>

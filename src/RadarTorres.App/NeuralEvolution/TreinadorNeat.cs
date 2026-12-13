@@ -165,12 +165,14 @@ public sealed class TreinadorNeat
     public ResultadoGeracao EvoluirGeracao(
         IReadOnlyList<int> seeds,
         IReadOnlyList<TipoCenarioTreinamento>? cenariosFixos = null,
-        ControladorHibrido.ModoDecisao modo = ControladorHibrido.ModoDecisao.Hibrido)
+        ControladorHibrido.ModoDecisao modo = ControladorHibrido.ModoDecisao.Hibrido,
+        FocoTreinamento? foco = null)
     {
         // Precisa ser atualizado ANTES de Initialise(), que já avalia a população inicial.
         _contexto.Seeds = seeds is { Count: > 0 } ? seeds : [0];
         _contexto.CenariosFixos = cenariosFixos;
         _contexto.Modo = modo;
+        _contexto.Foco = foco;
 
         if (!_inicializado)
         {

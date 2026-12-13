@@ -219,6 +219,12 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
     public RelayCommand RemoverSpawnPersonalizadoCommand { get; }
     public RelayCommand SimularCenarioPersonalizadoCommand { get; }
 
+    /// <summary>Tela Simulação: inicia o treino contínuo focado no cenário do catálogo selecionado (só para ao cancelar).</summary>
+    public RelayCommand TreinarCenarioCommand { get; }
+
+    /// <summary>Tela Simulação: inicia o treino contínuo focado no cenário personalizado (só para ao cancelar).</summary>
+    public RelayCommand TreinarCenarioPersonalizadoCommand { get; }
+
     /// <summary>Linhas do cenário desenhado à mão pelo usuário (ver <see cref="SimularCenarioPersonalizado"/>) — cada uma é um alvo com posição e velocidade fixadas, sem sorteio nenhum.</summary>
     public ObservableCollection<SpawnPersonalizadoEditavel> SpawnsPersonalizados { get; } = new();
 
@@ -287,6 +293,8 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
             new SpawnPersonalizadoEditavel { Nome = $"Alvo {SpawnsPersonalizados.Count + 1}" }));
         RemoverSpawnPersonalizadoCommand = new RelayCommand(RemoverSpawnPersonalizado);
         SimularCenarioPersonalizadoCommand = new RelayCommand(SimularCenarioPersonalizado, () => !EmExecucao);
+        TreinarCenarioCommand = new RelayCommand(TreinarCenarioSelecionado, () => !EmExecucao);
+        TreinarCenarioPersonalizadoCommand = new RelayCommand(TreinarCenarioPersonalizado, () => !EmExecucao);
 
         _timerPreview = new DispatcherTimer { Interval = TimeSpan.FromSeconds(IntervaloPreviaSegundos) };
         _timerPreview.Tick += (_, _) => AvancarPreview();
@@ -877,9 +885,51 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
 
     // ---------------------------------------------------------------- Comandos
 
-    private void Iniciar()
+    private void Iniciar() => IniciarTreinamento(foco: null);
+
+    /// <summary>
+    /// Cenário em que o treino em andamento está focado (tela Simulação), ou <c>null</c> no
+    /// treino normal. Enquanto não for nulo, o fitness, a prévia e as métricas de comportamento
+    /// usam SÓ este cenário, e o laço só termina quando o usuário manda parar.
+    /// </summary>
+    private FocoTreinamento? _foco;
+
+    /// <summary>Inicia o treino contínuo focado no cenário do catálogo escolhido em <see cref="CenarioOpcaoSelecionada"/>.</summary>
+    private void TreinarCenarioSelecionado()
     {
         if (EmExecucao) return;
+
+        IniciarTreinamento(new FocoTreinamento(CenarioOpcaoSelecionada.Tipo));
+    }
+
+    /// <summary>Inicia o treino contínuo focado nos alvos desenhados à mão em <see cref="SpawnsPersonalizados"/>.</summary>
+    private void TreinarCenarioPersonalizado()
+    {
+        if (EmExecucao) return;
+
+        if (SpawnsPersonalizados.Count == 0)
+        {
+            MostrarStatus("Adicione pelo menos um alvo ao cenário personalizado antes de treinar.", sucesso: false);
+            return;
+        }
+
+        IniciarTreinamento(new FocoTreinamento(TipoCenarioTreinamento.Aleatorio, ConstruirSpawnsPersonalizados()));
+        CenarioPersonalizadoIniciado?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Novo episódio da prévia: o cenário do foco, se houver, ou o sorteio padrão.</summary>
+    private EstadoEpisodio NovoEpisodioDaPrevia() => _foco switch
+    {
+        null => _ambiente.NovoEpisodio(),
+        { Spawns: not null } f => _ambiente.NovoEpisodioComSpawnsPersonalizados(f.Spawns),
+        var f => _ambiente.NovoEpisodio(cenario: f.Cenario),
+    };
+
+    private void IniciarTreinamento(FocoTreinamento? foco)
+    {
+        if (EmExecucao) return;
+
+        _foco = foco;
 
         ParametrosTreinamento parametros = ParametrosAtuais;
         _parametrosBaseCurriculo = parametros;
@@ -913,6 +963,15 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
 
         TetoComplexidadeEmUso = parametros.TetoComplexidade;
         AtualizarParametrosEmUso(parametros, _treinador);
+
+        if (foco is not null)
+        {
+            string nomeFoco = foco.Spawns is not null
+                ? $"cenário personalizado ({foco.Spawns.Count} alvo(s))"
+                : CenarioOpcaoSelecionada.Nome;
+            RegistrarEvento($"Treino focado em: {nomeFoco}. Só para quando for ordenado.", geracao: null, TipoEventoTreinamento.Informacao);
+            MostrarStatus($"Treinando focado em: {nomeFoco} — só para quando você cancelar.", sucesso: true);
+        }
 
         RegistrarEvento(
             MetaGeracoes > 0
@@ -1105,6 +1164,7 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
         EtapaCurriculoAtual = _curriculo?.EtapaAtual ?? EtapaCurriculo.Medio;
         _ambiente = new AmbienteTreinamento(_curriculo is null ? parametros : parametros.AplicarEtapa(_curriculo.EtapaAtual));
         _treinador = null;
+        _foco = null;
         _melhorGenomaAtual = null;
         _melhorRedeAtual = null;
         _episodioPreview = null;
@@ -1165,6 +1225,26 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
         _timerPreview.Start();
     }
 
+    /// <summary>Converte as linhas desenhadas à mão em nascimentos roteirizados (sem sorteio nenhum).</summary>
+    private List<SpawnScriptado> ConstruirSpawnsPersonalizados() => SpawnsPersonalizados
+        .OrderBy(linha => linha.InstanteSegundos)
+        .Select(linha =>
+        {
+            double raioNascimento = Math.Sqrt(linha.X * linha.X + linha.Y * linha.Y);
+            double anguloGraus = Math.Atan2(linha.Y, linha.X) * 180.0 / Math.PI;
+            double fracaoRaio = raioNascimento / _ambiente.Parametros.RaioMundoMetros;
+
+            return new SpawnScriptado(
+                InstanteSegundos: Math.Max(0, linha.InstanteSegundos),
+                AnguloNascimentoGraus: anguloGraus,
+                VelocidadeMetrosPorSegundo: Math.Max(0, linha.VelocidadeMetrosPorSegundo),
+                CertezaBase: 0.5,
+                TaxaCrescimentoCertezaPorSegundo: 0.15,
+                FracaoRaioNascimento: fracaoRaio,
+                AlturaMetros: Math.Clamp(linha.AlturaMetros, 0.0, _ambiente.Parametros.AlturaMaximaAlvoMetros));
+        })
+        .ToList();
+
     private void RemoverSpawnPersonalizado(object? parametro)
     {
         if (parametro is SpawnPersonalizadoEditavel linha) SpawnsPersonalizados.Remove(linha);
@@ -1186,24 +1266,7 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        List<SpawnScriptado> spawns = SpawnsPersonalizados
-            .OrderBy(linha => linha.InstanteSegundos)
-            .Select(linha =>
-            {
-                double raioNascimento = Math.Sqrt(linha.X * linha.X + linha.Y * linha.Y);
-                double anguloGraus = Math.Atan2(linha.Y, linha.X) * 180.0 / Math.PI;
-                double fracaoRaio = raioNascimento / _ambiente.Parametros.RaioMundoMetros;
-
-                return new SpawnScriptado(
-                    InstanteSegundos: Math.Max(0, linha.InstanteSegundos),
-                    AnguloNascimentoGraus: anguloGraus,
-                    VelocidadeMetrosPorSegundo: Math.Max(0, linha.VelocidadeMetrosPorSegundo),
-                    CertezaBase: 0.5,
-                    TaxaCrescimentoCertezaPorSegundo: 0.15,
-                    FracaoRaioNascimento: fracaoRaio,
-                    AlturaMetros: Math.Clamp(linha.AlturaMetros, 0.0, _ambiente.Parametros.AlturaMaximaAlvoMetros));
-            })
-            .ToList();
+        List<SpawnScriptado> spawns = ConstruirSpawnsPersonalizados();
 
         if (!GarantirRedeParaPrevia()) return;
 
@@ -1405,7 +1468,11 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
             // Além dos cenários aleatórios acima, toda geração também avalia TODOS os casos
             // táticos mapeados (ver CatalogoCenarios) — a IA não pode ignorar um caso difícil só
             // porque o sorteio raramente o produz.
-            ResultadoGeracao resultado = algoritmo.EvoluirGeracao(seedsDaGeracao, CatalogoCenarios.TodosComScript);
+            // Treino focado (tela Simulação): só o cenário escolhido, sem o catálogo inteiro.
+            FocoTreinamento? foco = _foco;
+            ResultadoGeracao resultado = foco is null
+                ? algoritmo.EvoluirGeracao(seedsDaGeracao, CatalogoCenarios.TodosComScript)
+                : algoritmo.EvoluirGeracao(seedsDaGeracao, cenariosFixos: null, foco: foco);
 
             // O diagrama e as regras são custosos de remontar e só valem por geração exibida —
             // ver IntervaloMinimoRemontagemDiagrama. O campeão em si é sempre adotado, porque a
@@ -1415,7 +1482,9 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
             // Reavalia o melhor genoma uma vez mais só para capturar como ele se comportou
             // (abatidos/escapados/recusas) — o fitness em si já saiu de dentro da evolução, mas
             // esses números não são devolvidos por ela.
-            EpisodioResultado comportamento = _ambiente.ExecutarEpisodioRapido(_melhorRedeAtual!, seed: resultado.Geracao);
+            EpisodioResultado comportamento = foco is null
+                ? _ambiente.ExecutarEpisodioRapido(_melhorRedeAtual!, seed: resultado.Geracao)
+                : _ambiente.ExecutarEpisodioRapido(_melhorRedeAtual!, resultado.Geracao, foco.Cenario, ControladorHibrido.ModoDecisao.Hibrido, foco.Spawns);
             RegistrarHistorico(resultado, comportamento);
             RegistrarMarcoFitnessSeCompletouBloco(resultado);
             RegistrarInstantaneoDeComportamentoSeCompletouBloco(resultado, comportamento);
@@ -1438,7 +1507,8 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
 
             RunOnUi(() => AplicarResultadoNaTela(resultado, comportamento));
 
-            if (MetaGeracoes > 0 && resultado.Geracao >= MetaGeracoes)
+            // No treino focado não há meta: só para quando o usuário mandar.
+            if (foco is null && MetaGeracoes > 0 && resultado.Geracao >= MetaGeracoes)
             {
                 RunOnUi(() => ConcluirPorMeta(resultado.Geracao));
                 return;
@@ -2210,7 +2280,7 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
 
         if (_episodioPreview is null)
         {
-            _episodioPreview = _ambiente.NovoEpisodio();
+            _episodioPreview = NovoEpisodioDaPrevia();
         }
         else if (_episodioPreview.Finalizado)
         {
@@ -2219,7 +2289,7 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
                 _timerPreview.Stop();
                 return;
             }
-            _episodioPreview = _ambiente.NovoEpisodio();
+            _episodioPreview = NovoEpisodioDaPrevia();
         }
 
         var controlador = new ControladorHibrido(_melhorRedeAtual, _ambiente.Parametros.RaioMundoMetros, _ambiente.Parametros.VelocidadeMaximaAlvoMetrosPorSegundo, tempoDeteccaoRelevanteSegundos: _ambiente.Parametros.TempoDeteccaoRelevanteSegundos);

@@ -11,11 +11,21 @@ namespace RadarTorres.App.Views;
 /// </summary>
 public partial class CenarioPersonalizadoWindow : Window
 {
-    public CenarioPersonalizadoWindow(TreinamentoControladorViewModel viewModel)
+    /// <param name="treinarFocado">
+    /// <c>true</c> (tela Simulação): "Iniciar cenário" começa o treino contínuo focado neste
+    /// cenário, que só para quando o usuário cancelar. <c>false</c>: apenas anima um episódio.
+    /// </param>
+    public CenarioPersonalizadoWindow(TreinamentoControladorViewModel viewModel, bool treinarFocado = false)
     {
         InitializeComponent();
 
         DataContext = viewModel;
+
+        if (treinarFocado)
+        {
+            BotaoIniciar.Content = "Treinar neste cenário";
+            BotaoIniciar.Command = viewModel.TreinarCenarioPersonalizadoCommand;
+        }
 
         viewModel.CenarioPersonalizadoIniciado += OnCenarioPersonalizadoIniciado;
         Closed += (_, _) => viewModel.CenarioPersonalizadoIniciado -= OnCenarioPersonalizadoIniciado;

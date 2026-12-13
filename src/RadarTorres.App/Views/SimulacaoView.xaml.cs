@@ -37,7 +37,7 @@ public partial class SimulacaoView : UserControl
         new ConfigurarExperimentoWindow(_viewModel) { Owner = Window.GetWindow(this) }.Show();
 
     private void BotaoCenarioPersonalizado_Click(object sender, RoutedEventArgs e) =>
-        new CenarioPersonalizadoWindow(_viewModel) { Owner = Window.GetWindow(this) }.ShowDialog();
+        new CenarioPersonalizadoWindow(_viewModel, treinarFocado: true) { Owner = Window.GetWindow(this) }.ShowDialog();
 
     // ---------------------------------------------------------------- Painéis: minimizar / maximizar
 

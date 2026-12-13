@@ -6,6 +6,12 @@ using SharpNeat.Evaluation;
 namespace RadarTorres.App.NeuralEvolution;
 
 /// <summary>
+/// Cenário em que o treino fica focado (tela Simulação): um caso do catálogo ou os alvos
+/// desenhados à mão (<see cref="Spawns"/>, que têm prioridade sobre <see cref="Cenario"/>).
+/// </summary>
+public sealed record FocoTreinamento(TipoCenarioTreinamento Cenario, IReadOnlyList<SpawnScriptado>? Spawns = null);
+
+/// <summary>
 /// O que muda de uma geração para a outra na avaliação: as seeds sorteadas para esta geração e
 /// os casos táticos fixos. É um objeto mutável compartilhado porque o SharpNEAT constrói o
 /// esquema de avaliação UMA vez (no início do treinamento) e o reutiliza em todas as gerações —
@@ -19,6 +25,9 @@ public sealed class ContextoAvaliacaoNeat
 
     /// <summary>Casos táticos mapeados somados aos episódios aleatórios (ver <see cref="CatalogoCenarios"/>), ou <c>null</c>.</summary>
     public IReadOnlyList<TipoCenarioTreinamento>? CenariosFixos { get; set; }
+
+    /// <summary>Quando não nulo, a avaliação usa SOMENTE este cenário (ver <see cref="FocoTreinamento"/>).</summary>
+    public FocoTreinamento? Foco { get; set; }
 
     /// <summary>Modo de decisão avaliado — produção é <see cref="ControladorHibrido.ModoDecisao.Hibrido"/>; os demais só para o estudo de ablação.</summary>
     public ControladorHibrido.ModoDecisao Modo { get; set; } = ControladorHibrido.ModoDecisao.Hibrido;
@@ -90,7 +99,8 @@ public sealed class AvaliadorAmbiente : IPhenomeEvaluator<IBlackBox<double>>
             new RedeNeat(caixaPreta),
             _contexto.Seeds,
             _contexto.CenariosFixos,
-            _contexto.Modo);
+            _contexto.Modo,
+            _contexto.Foco);
 
         // O SharpNEAT exige fitness >= 0 (a especiação distribui descendentes em proporção ao
         // fitness médio da espécie; nota negativa quebraria esse rateio). Nosso fitness pode ser

@@ -140,9 +140,11 @@ public sealed class AmbienteTreinamento
     /// pesos + arquitetura): com NEAT a topologia é parte do genoma, então quem decodifica é o
     /// framework, não o ambiente.
     /// </summary>
-    public EpisodioResultado ExecutarEpisodioRapido(RedeNeat rede, int? seed = null, TipoCenarioTreinamento cenario = TipoCenarioTreinamento.Aleatorio, ControladorHibrido.ModoDecisao modo = ControladorHibrido.ModoDecisao.Hibrido)
+    public EpisodioResultado ExecutarEpisodioRapido(RedeNeat rede, int? seed = null, TipoCenarioTreinamento cenario = TipoCenarioTreinamento.Aleatorio, ControladorHibrido.ModoDecisao modo = ControladorHibrido.ModoDecisao.Hibrido, IReadOnlyList<SpawnScriptado>? spawnsPersonalizados = null)
     {
-        EstadoEpisodio estado = NovoEpisodio(seed, cenario);
+        EstadoEpisodio estado = spawnsPersonalizados is null
+            ? NovoEpisodio(seed, cenario)
+            : NovoEpisodioComSpawnsPersonalizados(spawnsPersonalizados, seed);
         var controlador = new ControladorHibrido(rede, _parametros.RaioMundoMetros, _parametros.VelocidadeMaximaAlvoMetrosPorSegundo, modo, _parametros.TempoDeteccaoRelevanteSegundos);
 
         const double dt = 0.2;
@@ -180,10 +182,23 @@ public sealed class AmbienteTreinamento
     /// aleatoriedade restante (erro de disparo, ver <see cref="CalculadoraErroDisparo"/>) nem
     /// precisa variar de geração para geração para o caso continuar isolando a mesma dificuldade.
     /// </param>
-    public double AvaliarFitness(RedeNeat rede, IReadOnlyList<int> seeds, IReadOnlyList<TipoCenarioTreinamento>? cenariosFixos = null, ControladorHibrido.ModoDecisao modo = ControladorHibrido.ModoDecisao.Hibrido)
+    public double AvaliarFitness(RedeNeat rede, IReadOnlyList<int> seeds, IReadOnlyList<TipoCenarioTreinamento>? cenariosFixos = null, ControladorHibrido.ModoDecisao modo = ControladorHibrido.ModoDecisao.Hibrido, FocoTreinamento? foco = null)
     {
         double soma = 0;
         int total = 0;
+
+        // Treino focado (tela Simulação): SÓ o cenário escolhido é avaliado — nada de episódios
+        // aleatórios nem do catálogo inteiro. As seeds só variam o erro de disparo.
+        if (foco is not null)
+        {
+            foreach (int seed in seeds)
+            {
+                soma += ExecutarEpisodioRapido(rede, seed, foco.Cenario, modo, foco.Spawns).FitnessTotal;
+                total++;
+            }
+
+            return soma / Math.Max(1, total);
+        }
 
         foreach (int seed in seeds)
         {
