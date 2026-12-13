@@ -2579,7 +2579,7 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
             // Atualizada no mesmo passo da posição (este método roda a cada tique da prévia),
             // então a etiqueta acompanha o alvo em tempo real em vez de mostrar onde ele estava.
             // A altura entra na mesma etiqueta e é relida a cada tique, então acompanha qualquer variação dela.
-            visual.Coordenadas = $"#{alvo.Id} {alvo.X:0.0} ; {alvo.Y:0.0} ; h {alvo.AlturaMetros:0.0} m";
+            visual.Coordenadas = $"#{alvo.Id};{alvo.X:0.0};{alvo.Y:0.0};{alvo.AlturaMetros:0.0}";
         }
 
         AtualizarLegendaProbabilidades(estado);
