@@ -20,6 +20,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- min-width/min-height 0 (ValidaçãoResponsiva): Viewport com altura * e ClipToBounds,
@@ -133,6 +134,9 @@
                                 <Ellipse Width="18" Height="18" Fill="{Binding Cor}"
                                          Stroke="{DynamicResource Border.Control}" StrokeThickness="1.5"
                                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Rotulo}" FontSize="8" FontWeight="Bold" Foreground="White"
+                                           IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           FontFamily="{DynamicResource Font.Mono}"/>
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -186,5 +190,41 @@
             <Run Text="● " Foreground="#F87171"/><Run Text="Alvo em combate  "/>
             <Run Text="┄ " Foreground="#FBBF24"/><Run Text="Cooperação (multi-torres)"/>
         </TextBlock>
+
+        <!-- Legenda das torres (uma por quadrante) + probabilidade de abatimento de cada alvo.
+             A linha de um alvo abatido fica em verde por 5 s e some (ver ProbabilidadesAbatimento). -->
+        <StackPanel Grid.Row="2" Margin="0,4,0,0">
+            <TextBlock Style="{StaticResource MetricaRotulo}" FontSize="10">
+                <Run Text="Torres: "/>
+                <Run Text="T1" FontWeight="Bold"/><Run Text=" = 1º quadrante  "/>
+                <Run Text="T2" FontWeight="Bold"/><Run Text=" = 2º  "/>
+                <Run Text="T3" FontWeight="Bold"/><Run Text=" = 3º  "/>
+                <Run Text="T4" FontWeight="Bold"/><Run Text=" = 4º"/>
+            </TextBlock>
+            <TextBlock Style="{StaticResource MetricaRotulo}" FontSize="10" Margin="0,2,0,0"
+                       Text="Probabilidade de abatimento (torre: alvo - chance)"/>
+            <ItemsControl ItemsSource="{Binding ProbabilidadesAbatimento}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Texto}" FontSize="10" Margin="0,0,12,0"
+                                   FontFamily="{DynamicResource Font.Mono}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Abatido}" Value="True">
+                                            <Setter Property="Foreground" Value="#22C55E"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
     </Grid>
 </UserControl>

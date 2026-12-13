@@ -25,6 +25,10 @@ public sealed class PontoVisualTreinamento : ViewModelBase
     /// </summary>
     public bool Destacado { get => _destacado; set => SetProperty(ref _destacado, value); }
 
+    private string _rotulo = string.Empty;
+    /// <summary>Identificação curta da torre no Canvas (T1..T4) — vazia nos alvos, que usam <see cref="Coordenadas"/>.</summary>
+    public string Rotulo { get => _rotulo; set => SetProperty(ref _rotulo, value); }
+
     private string _coordenadas = string.Empty;
     /// <summary>
     /// Posição atual do alvo em METROS do mundo simulado, já formatada para a etiqueta ao lado

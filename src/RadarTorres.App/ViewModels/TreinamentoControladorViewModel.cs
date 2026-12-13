@@ -185,6 +185,22 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
     public ObservableCollection<PontoVisualTreinamento> TorresVisuais { get; } = new();
     public ObservableCollection<PontoVisualTreinamento> AlvosVisuais { get; } = new();
     public ObservableCollection<LinhaVisualTreinamento> MirasVisuais { get; } = new();
+
+    /// <summary>Legenda "T1: #10 - 60%" — uma linha por alvo; a de um alvo abatido fica <see cref="SegundosLegendaAposAbate"/> s e some.</summary>
+    public ObservableCollection<ProbabilidadeAbatimentoVisual> ProbabilidadesAbatimento { get; } = new();
+
+    /// <summary>Quanto tempo (simulado) a probabilidade de um alvo abatido continua na legenda.</summary>
+    private const double SegundosLegendaAposAbate = 5.0;
+
+    /// <summary>Último estado conhecido de cada alvo exibido — o alvo some de <c>estado.Alvos</c> ao ser abatido, mas o objeto guarda o flag <c>Abatido</c>.</summary>
+    private readonly Dictionary<int, AlvoTreinamento> _alvosNaLegenda = new();
+
+    private void LimparAlvosVisuais()
+    {
+        AlvosVisuais.Clear();
+        ProbabilidadesAbatimento.Clear();
+        _alvosNaLegenda.Clear();
+    }
     public ObservableCollection<SetorVisualTreinamento> CamposDeVisaoVisuais { get; } = new();
     public ObservableCollection<HistoricoGeracaoTreinamento> HistoricoRecente { get; } = new();
     public ObservableCollection<NeuronioVisualTreinamento> NeuroniosVisuais { get; } = new();
@@ -958,7 +974,7 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
         _melhorGenomaAtual = null;
         _melhorRedeAtual = null;
         _episodioPreview = null;
-        AlvosVisuais.Clear();
+        LimparAlvosVisuais();
         MirasVisuais.Clear();
 
         TetoComplexidadeEmUso = parametros.TetoComplexidade;
@@ -1181,7 +1197,7 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
 
         DesenharTorresFixas();
         LimparDiagramaRedeNeural();
-        AlvosVisuais.Clear();
+        LimparAlvosVisuais();
         MirasVisuais.Clear();
 
         MostrarStatus("Treinamento reiniciado — geração, fitness e genoma voltaram ao zero.", sucesso: true);
@@ -1201,7 +1217,7 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
 
         _previewContinuo = false;
         _episodioPreview = _ambiente.NovoEpisodio();
-        AlvosVisuais.Clear();
+        LimparAlvosVisuais();
         MirasVisuais.Clear();
         _timerPreview.Start();
     }
@@ -1220,7 +1236,7 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
 
         _previewContinuo = false;
         _episodioPreview = _ambiente.NovoEpisodio(cenario: CenarioOpcaoSelecionada.Tipo);
-        AlvosVisuais.Clear();
+        LimparAlvosVisuais();
         MirasVisuais.Clear();
         _timerPreview.Start();
     }
@@ -1272,7 +1288,7 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
 
         _previewContinuo = false;
         _episodioPreview = _ambiente.NovoEpisodioComSpawnsPersonalizados(spawns);
-        AlvosVisuais.Clear();
+        LimparAlvosVisuais();
         MirasVisuais.Clear();
         MostrarStatus($"Simulando cenário personalizado ({spawns.Count} alvo(s)).", sucesso: true);
         _timerPreview.Start();
@@ -2461,6 +2477,7 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
                 CanvasY = ParaCanvasY(torre.Y),
                 Tamanho = 16,
                 Cor = "#334155",
+                Rotulo = $"T{torre.Id}",
                 AnguloGraus = AnguloPadraoDaTorre(torre)
             });
 
@@ -2561,7 +2578,55 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
             visual.Destacado = alvo.VisivelPorTodasAsTorres;
             // Atualizada no mesmo passo da posição (este método roda a cada tique da prévia),
             // então a etiqueta acompanha o alvo em tempo real em vez de mostrar onde ele estava.
-            visual.Coordenadas = $"#{alvo.Id} {alvo.X:0.0} ; {alvo.Y:0.0}";
+            // A altura entra na mesma etiqueta e é relida a cada tique, então acompanha qualquer variação dela.
+            visual.Coordenadas = $"#{alvo.Id} {alvo.X:0.0} ; {alvo.Y:0.0} ; h {alvo.AlturaMetros:0.0} m";
+        }
+
+        AtualizarLegendaProbabilidades(estado);
+    }
+
+    /// <summary>
+    /// Mantém a legenda "T1: #10 - 60%": cada alvo vivo tem uma linha (torre comprometida, ou a do
+    /// quadrante dele enquanto ninguém o pegou; chance = 1 − erro de disparo pela velocidade, a mesma
+    /// regra do disparo em <see cref="AmbienteTreinamento"/>). Alvo abatido congela a linha por
+    /// <see cref="SegundosLegendaAposAbate"/> s; alvo que escapou sai na hora.
+    /// </summary>
+    private void AtualizarLegendaProbabilidades(EstadoEpisodio estado)
+    {
+        double agora = estado.TempoDecorridoSegundos;
+        var idsVivos = new HashSet<int>();
+
+        foreach (AlvoTreinamento alvo in estado.Alvos.Where(a => a.Ativo))
+        {
+            idsVivos.Add(alvo.Id);
+            _alvosNaLegenda[alvo.Id] = alvo;
+            ProbabilidadeAbatimentoVisual? linha = ProbabilidadesAbatimento.FirstOrDefault(p => p.Id == alvo.Id);
+            if (linha is null)
+            {
+                linha = new ProbabilidadeAbatimentoVisual { Id = alvo.Id };
+                ProbabilidadesAbatimento.Add(linha);
+            }
+
+            int? torreId = alvo.TorreSelecionadaId
+                ?? estado.Torres.FirstOrDefault(t => t.QuadrantePreferido == alvo.Quadrante)?.Id;
+            double chance = 1.0 - CalculadoraErroDisparo.ProbabilidadeDeErro(alvo.VelocidadeMetrosPorSegundo);
+            linha.Texto = $"{(torreId is { } id ? $"T{id}" : "T?")}: #{alvo.Id} - {chance * 100:0}%";
+        }
+
+        foreach (ProbabilidadeAbatimentoVisual linha in ProbabilidadesAbatimento.ToList())
+        {
+            if (idsVivos.Contains(linha.Id)) continue;
+
+            bool abatido = _alvosNaLegenda.TryGetValue(linha.Id, out AlvoTreinamento? ultimo) && ultimo.Abatido;
+            if (!abatido || (linha.ExpiraEmSegundos is { } expira && agora >= expira))
+            {
+                ProbabilidadesAbatimento.Remove(linha);
+                _alvosNaLegenda.Remove(linha.Id);
+                continue;
+            }
+
+            linha.Abatido = true;
+            linha.ExpiraEmSegundos ??= agora + SegundosLegendaAposAbate;
         }
     }
 
