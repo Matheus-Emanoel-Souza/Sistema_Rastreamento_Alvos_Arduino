@@ -158,9 +158,6 @@
                 <Button Content="{loc:Loc Login.Submit}" Command="{Binding LoginCommand}"
                         Style="{StaticResource LoginSubmitButton}" IsDefault="True"/>
 
-                <TextBlock Text="{loc:Loc Login.DefaultAdminHint}" FontSize="10"
-                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
-                           Foreground="{DynamicResource Text.Secondary}" Margin="0,16,0,0"/>
             </StackPanel>
         </Grid>
     </Grid>
