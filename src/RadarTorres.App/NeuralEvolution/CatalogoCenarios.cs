@@ -31,12 +31,6 @@ public enum TipoCenarioTreinamento
 
     /// <summary>Detecção duvidosa: certeza nasce baixa e sobe lentamente — pode nunca cruzar o limiar de disparo dentro da duração do episódio.</summary>
     CertezaBaixaPersistente,
-
-    /// <summary>Alvo nasce muito perto da base (não da borda do mundo) — pouquíssimo tempo de reação antes de poder escapar.</summary>
-    AlvoNasceProximoDaBase,
-
-    /// <summary>Alvo nasce dentro de um quadrante tratado como zona morta neste episódio — nenhuma torre pode autorizar disparo nele, mesmo com certeza alta e dentro do alcance.</summary>
-    AlvoEmZonaMorta,
 }
 
 public static class CatalogoCenarios
@@ -55,8 +49,6 @@ public static class CatalogoCenarios
         TipoCenarioTreinamento.DisputaPorMesmaTorre => "Disputa pela mesma torre",
         TipoCenarioTreinamento.AlvoRapidoDeAltaVelocidade => "Alvo rápido (ajuda adjacente)",
         TipoCenarioTreinamento.CertezaBaixaPersistente => "Certeza baixa persistente",
-        TipoCenarioTreinamento.AlvoNasceProximoDaBase => "Alvo nasce perto da base",
-        TipoCenarioTreinamento.AlvoEmZonaMorta => "Alvo em zona morta",
         _ => tipo.ToString()
     };
 
@@ -72,10 +64,6 @@ public static class CatalogoCenarios
             "Alvo acima da velocidade 'rápida' configurada — sozinho tem mais chance de escapar de um único disparo; tende a precisar de ajuda de torre adjacente.",
         TipoCenarioTreinamento.CertezaBaixaPersistente =>
             "Certeza nasce baixa e sobe muito lentamente — pode nunca cruzar o limiar mínimo de disparo antes do alvo chegar à base.",
-        TipoCenarioTreinamento.AlvoNasceProximoDaBase =>
-            "Alvo nasce bem mais perto da base que o normal — pouco tempo de reação antes de contar como escape.",
-        TipoCenarioTreinamento.AlvoEmZonaMorta =>
-            "Alvo nasce num quadrante marcado como zona morta neste episódio — disparo nunca deveria ser autorizado, mesmo com certeza alta.",
         _ => string.Empty
     };
 
@@ -114,22 +102,6 @@ public static class CatalogoCenarios
             new SpawnScriptado(InstanteSegundos: 0, AnguloNascimentoGraus: 200, VelocidadeMetrosPorSegundo: 1.0, CertezaBase: 0.15, TaxaCrescimentoCertezaPorSegundo: 0.02),
         ],
 
-        TipoCenarioTreinamento.AlvoNasceProximoDaBase =>
-        [
-            new SpawnScriptado(InstanteSegundos: 0, AnguloNascimentoGraus: 300, VelocidadeMetrosPorSegundo: 1.0, CertezaBase: 0.6, TaxaCrescimentoCertezaPorSegundo: 0.2, FracaoRaioNascimento: 0.15),
-        ],
-
-        TipoCenarioTreinamento.AlvoEmZonaMorta =>
-        [
-            // Ângulo 45° cai sempre em Q1 (x>=0, y>=0) — mesmo quadrante forçado como zona morta
-            // em QuadranteZonaMortaParaForcar, para o episódio inteiro testar a regra isolada.
-            new SpawnScriptado(InstanteSegundos: 0, AnguloNascimentoGraus: 45, VelocidadeMetrosPorSegundo: 1.0, CertezaBase: 0.6, TaxaCrescimentoCertezaPorSegundo: 0.2),
-        ],
-
         _ => null
     };
-
-    /// <summary>Quadrante a forçar como zona morta só durante este episódio, ou <c>null</c> se o cenário não precisa de nenhum.</summary>
-    public static Quadrant? QuadranteZonaMortaParaForcar(TipoCenarioTreinamento tipo) =>
-        tipo == TipoCenarioTreinamento.AlvoEmZonaMorta ? Quadrant.Q1 : null;
 }

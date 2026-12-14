@@ -69,8 +69,6 @@ public sealed class EstadoEpisodio
     /// <summary>Próximo nascimento ainda não disparado em <see cref="SpawnsScriptados"/>.</summary>
     public int ProximoIndiceSpawnScriptado { get; set; }
 
-    /// <summary>Quadrante tratado como zona morta só neste episódio, além dos configurados em <see cref="ParametrosTreinamento.ZonasMortasQuadrantes"/> — ver <see cref="CatalogoCenarios.QuadranteZonaMortaParaForcar"/>.</summary>
-    public Quadrant? ZonaMortaForcadaQuadrante { get; set; }
 
     private int _proximoIdAlvo;
 

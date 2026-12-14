@@ -84,7 +84,6 @@ public sealed class AmbienteTreinamento
 
         IReadOnlyList<SpawnScriptado>? spawns = CatalogoCenarios.ObterSpawns(cenario);
         estado.SpawnsScriptados = spawns;
-        estado.ZonaMortaForcadaQuadrante = CatalogoCenarios.QuadranteZonaMortaParaForcar(cenario);
         estado.ProximoSpawnSegundos = spawns is null
             ? ProximoIntervaloSpawn(estado)
             : spawns.Count > 0 ? spawns[0].InstanteSegundos : double.MaxValue;
@@ -102,7 +101,6 @@ public sealed class AmbienteTreinamento
         EstadoEpisodio estado = CriarEstadoComTorres(seed);
 
         estado.SpawnsScriptados = spawns;
-        estado.ZonaMortaForcadaQuadrante = null;
         estado.ProximoSpawnSegundos = spawns.Count > 0 ? spawns[0].InstanteSegundos : double.MaxValue;
 
         return estado;
@@ -678,9 +676,7 @@ public sealed class AmbienteTreinamento
         {
             // Únicos critérios inegociáveis, independente da distância até o alvo: fora de zona
             // morta e certeza suficiente (mesma regra de Services.FireControlService.Authorize).
-            // estado.ZonaMortaForcadaQuadrante soma mais um quadrante só para este episódio (ver
-            // CatalogoCenarios.AlvoEmZonaMorta), sem alterar a configuração global do ambiente.
-            if (_parametros.ZonasMortasQuadrantes.Contains(alvo.Quadrante) || alvo.Quadrante == estado.ZonaMortaForcadaQuadrante)
+            if (_parametros.ZonasMortasQuadrantes.Contains(alvo.Quadrante))
             {
                 alvo.OportunidadeDeDisparoContabilizada = false; // janela fechada — a próxima vez que abrir é NOVA
                 continue;
