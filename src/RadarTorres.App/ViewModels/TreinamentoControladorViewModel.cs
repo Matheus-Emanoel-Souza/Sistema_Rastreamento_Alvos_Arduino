@@ -200,6 +200,7 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
         AlvosVisuais.Clear();
         ProbabilidadesAbatimento.Clear();
         _alvosNaLegenda.Clear();
+        _alvosExpulsosDaLegenda.Clear();
     }
     public ObservableCollection<SetorVisualTreinamento> CamposDeVisaoVisuais { get; } = new();
     public ObservableCollection<HistoricoGeracaoTreinamento> HistoricoRecente { get; } = new();
@@ -2603,6 +2604,7 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
             ProbabilidadeAbatimentoVisual? linha = ProbabilidadesAbatimento.FirstOrDefault(p => p.Id == alvo.Id);
             if (linha is null)
             {
+                if (_alvosExpulsosDaLegenda.Contains(alvo.Id)) continue;
                 linha = new ProbabilidadeAbatimentoVisual { Id = alvo.Id };
                 ProbabilidadesAbatimento.Add(linha);
             }
@@ -2628,7 +2630,21 @@ public sealed class TreinamentoControladorViewModel : ViewModelBase, IDisposable
             linha.Abatido = true;
             linha.ExpiraEmSegundos ??= agora + SegundosLegendaAposAbate;
         }
+
+        // Máximo de linhas visíveis: ao entrar uma nova, sai a que apareceu primeiro (a mais antiga).
+        while (ProbabilidadesAbatimento.Count > MaxLinhasLegendaProbabilidade)
+        {
+            int idExpulso = ProbabilidadesAbatimento[0].Id;
+            _alvosNaLegenda.Remove(idExpulso);
+            _alvosExpulsosDaLegenda.Add(idExpulso);
+            ProbabilidadesAbatimento.RemoveAt(0);
+        }
+
+        _alvosExpulsosDaLegenda.IntersectWith(idsVivos);
     }
+
+    private const int MaxLinhasLegendaProbabilidade = 4;
+    private readonly HashSet<int> _alvosExpulsosDaLegenda = new();
 
     private static void RunOnUi(Action action)
     {

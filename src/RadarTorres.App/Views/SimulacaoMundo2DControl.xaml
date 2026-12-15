@@ -183,7 +183,7 @@
             </Viewbox>
         </Border>
 
-        <TextBlock Grid.Row="1" Margin="0,6,0,0" Style="{StaticResource MetricaRotulo}" FontSize="10">
+        <TextBlock Grid.Row="2" Margin="0,6,0,0" Style="{StaticResource MetricaRotulo}" FontSize="10">
             <Run Text="● " Foreground="#2563EB"/><Run Text="Torre  "/>
             <Run Text="◌ " Foreground="#2563EB"/><Run Text="Sensor central  "/>
             <Run Text="● " Foreground="#22D3EE"/><Run Text="Alvo  "/>
@@ -193,27 +193,21 @@
 
         <!-- Legenda das torres (uma por quadrante) + probabilidade de abatimento de cada alvo.
              A linha de um alvo abatido fica em verde por 5 s e some (ver ProbabilidadesAbatimento). -->
-        <StackPanel Grid.Row="2" Margin="0,4,0,0">
-            <TextBlock Style="{StaticResource MetricaRotulo}" FontSize="10">
-                <Run Text="Torres: "/>
-                <Run Text="T1" FontWeight="Bold"/><Run Text=" = 1º quadrante  "/>
-                <Run Text="T2" FontWeight="Bold"/><Run Text=" = 2º  "/>
-                <Run Text="T3" FontWeight="Bold"/><Run Text=" = 3º  "/>
-                <Run Text="T4" FontWeight="Bold"/><Run Text=" = 4º"/>
-            </TextBlock>
-            <TextBlock Style="{StaticResource MetricaRotulo}" FontSize="10" Margin="0,2,0,0"
-                       Text="Probabilidade de abatimento (torre: alvo - chance)"/>
+        <StackPanel Grid.Row="1" Margin="0,4,0,0">
+            <TextBlock Style="{StaticResource MetricaRotulo}" FontSize="15" FontWeight="SemiBold"
+                       Foreground="{DynamicResource Text.Primary}" Margin="0,4,0,2"
+                       Text="Probabilidade de abate"/>
             <ItemsControl ItemsSource="{Binding ProbabilidadesAbatimento}">
                 <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                    <ItemsPanelTemplate><StackPanel Orientation="Vertical"/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <TextBlock Text="{Binding Texto}" FontSize="10" Margin="0,0,12,0"
+                        <TextBlock Text="{Binding Texto}" FontSize="15" Margin="0,0,16,0"
                                    FontFamily="{DynamicResource Font.Mono}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource Text.Primary}"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding Abatido}" Value="True">
                                             <Setter Property="Foreground" Value="#22C55E"/>
