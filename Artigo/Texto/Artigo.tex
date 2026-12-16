@@ -731,13 +731,43 @@ o trabalho reportasse apenas o melhor \textit{fitness} de treinamento.
 
 As limitações principais são a ausência de validação física e de calibração da simulação, a falta de
 avaliação quantitativa da visão computacional e a distância entre os parâmetros simulados e o que o
-sensoriamento ultrassônico permite. Como trabalhos futuros, propõem-se: (i) um ensaio de bancada do
-HC-SR04 sobre o motor de varredura, para calibrar o modelo de ruído da simulação; (ii) a avaliação
-da visão com um conjunto de imagens rotulado, medindo acurácia e taxa de quadros; (iii) cenários com
-mais de uma torre por quadrante, ou com escolhas de alocação entre vários alvos, em que a rede tenha
-espaço para refinar a heurística; (iv) a abordagem multiameaça da literatura de TEWA; (v) a fusão
-entre câmera e ultrassom; (vi) a substituição do ultrassom por um radar real, evolução natural de
-um sistema cujo sensoriamento foi desenhado para simulá-lo; e (vii) a eliminação dos ciclos de
+sensoriamento ultrassônico permite. Os caminhos para superá-las
+são apresentados na Seção~\ref{sec:futuros}.
+
+% ============================================================
+% 4 TRABALHOS FUTUROS
+% ============================================================
+\section{Trabalhos futuros}
+\label{sec:futuros}
+
+Como continuidade deste trabalho, propõe-se a conclusão da montagem do protótipo físico em escala
+didática, utilizando exclusivamente indicadores demonstrativos, possibilitando a realização de
+ensaios experimentais e a comparação entre o comportamento observado em bancada e aquele previsto
+pelo ambiente simulado. Essa etapa permitirá avaliar a representatividade da simulação, identificar
+divergências decorrentes das limitações físicas dos componentes e verificar a validade das
+premissas adotadas durante o desenvolvimento. Nela se inclui um ensaio de bancada do HC-SR04 sobre o
+motor de varredura, para calibrar o modelo de ruído da simulação, e, em evolução natural de um
+sistema cujo sensoriamento foi desenhado para simular um radar, a substituição do ultrassom por um
+radar real.
+
+No âmbito da inteligência artificial, propõe-se investigar, em ambientes simulados de referência,
+a aplicabilidade de técnicas complementares ao processo de treinamento de redes neurais, como o
+\textit{Dropout} \cite{srivastava2014dropout} e a parada antecipada (\textit{Early Stopping})
+\cite{prechelt1998earlystopping}. Pretende-se avaliar a influência dessas técnicas sobre a
+capacidade de generalização das redes neurais e o custo computacional do treinamento, considerando
+suas particularidades de aplicação em algoritmos neuroevolutivos. Ambas são originárias do
+aprendizado supervisionado e exigirão adaptação: neste trabalho, o \textit{fitness} de treinamento
+superestimou o desempenho obtido nas \textit{seeds} de teste (Seção~\ref{sec:resultados}), o que
+motiva uma parada antecipada guiada por \textit{seeds} de validação, e não pelo próprio
+\textit{fitness} de treinamento.
+
+Como o resultado principal foi negativo por falta de escolhas que a heurística não resolva
+(Seção~\ref{sec:discussao}), propõe-se ainda avaliar cenários com mais de uma torre por quadrante,
+ou com alocação entre vários alvos, em que a rede tenha espaço para refinar a heurística, e a
+abordagem multiameaça da literatura de TEWA.
+
+Por fim, propõem-se: a avaliação da visão computacional com um conjunto de imagens rotulado,
+medindo acurácia e taxa de quadros; a fusão entre câmera e ultrassom; e a eliminação dos ciclos de
 dependência entre pacotes descritos na Seção~\ref{sec:arquitetura}.
 
 % ============================================================
