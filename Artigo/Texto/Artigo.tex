@@ -198,6 +198,33 @@ genéticos são competitivos com métodos de gradiente em aprendizado por refor�
 redes mínimas e protegendo inovações estruturais por especiação \cite{stanley2002neat}; o
 RadarTorres usa a implementação SharpNEAT 4.1.0 \cite{sharpneat}.
 
+\textbf{Justificativa da escolha do NEAT.} Inicialmente, o projeto utilizava uma rede neural de
+topologia fixa, cujos pesos eram evoluídos por um algoritmo genético de implementação própria. Essa
+abordagem exigia a definição prévia da quantidade de neurônios da camada oculta, tornando a
+arquitetura da rede dependente de uma escolha do projetista, sem fundamentação experimental
+conclusiva.
+
+A adoção do NEAT apresenta como justificativa técnica a possibilidade de evoluir simultaneamente os
+pesos e a topologia da rede neural, permitindo que sua complexidade seja determinada ao longo do
+processo evolutivo, dentro dos limites estabelecidos. O algoritmo parte de estruturas mínimas e
+incorpora novos elementos por meio de mutações estruturais, preservando inovações mediante
+mecanismos de especiação \cite{stanley2002neat}.
+
+Adicionalmente, a utilização da biblioteca SharpNEAT permite fundamentar a implementação em uma
+metodologia documentada na literatura científica. Ressalta-se, entretanto, que a escolha do NEAT se
+fundamenta em suas características metodológicas, não constituindo evidência de superioridade de
+desempenho em relação à implementação anterior, uma vez que essa comparação não foi realizada sob
+um protocolo experimental equivalente.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{curva_treino_fitness.png}
+  \caption{Evolução do \textit{fitness} de treinamento ao longo de 1000 gerações, média de cinco
+    execuções independentes, para rede fixa e rede dinâmica (NEAT), com e sem heurística. A linha
+    tracejada indica o desempenho da heurística pura (dos autores).}
+  \label{fig:curvas-treino}
+\end{figure}
+
 \textbf{Arquitetura híbrida.} Duas técnicas da literatura de aprendizado por reforço justificam o
 desenho do controlador. O mascaramento de ações inválidas restringe o espaço de ações antes de a
 política escolher \cite{huang2020actionmasking} -- papel da heurística que filtra as torres
